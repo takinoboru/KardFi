@@ -1,0 +1,97 @@
+# KardFi
+
+**Cross-platform desktop VoWiFi (Wi-Fi Calling), SMS & eSIM client for USB PC/SC smart card readers.**  
+跨平台（macOS / Windows / Linux）桌面端 USB 读卡器 VoWiFi 激活、短信收发与 eSIM 管理工具——单文件开箱即用，无需 Docker，无需 Linux 软路由，无需 Python 运行时。
+
+---
+
+## ✨ Features / 核心特性
+
+- **True Cross-Platform Native PC/SC（原生跨平台读卡，零外部运行时依赖）**
+  - **macOS**：原生调用系统 `PCSC.framework`
+  - **Windows**：纯 Go 零 CGO 动态加载 `winscard.dll`（支持交叉编译 `.exe`）
+  - **Linux**：原生调用 `libpcsclite`（配合 `pcscd`）
+  - 兼容主流 USB CCID / PC/SC 读卡器（三体 SCR Prime、ACS ACR38U、Alcor Link、HID OmniKey 等），支持多读卡器切换与一键释放。
+- **All-Carrier Userspace VoWiFi Engine（用户态全运营商 VoWiFi 引擎）**
+  - 内置 **676 份全球运营商 YAML 配置 + 35 套深度调优模板**（覆盖 Vodafone UK / VOXI、Three UK、giffgaff、3HK、AT&T、T-Mobile、Vodafone DE/AU 等），按 SIM 卡 MCC/MNC/GID1 自动匹配。
+  - 纯用户态 IKEv2 / EAP-AKA / IPsec ESP + gVisor TCP/IP + IMS SIP，**无需修改系统路由或内核 XFRM**。
+- **Built-in Wi-Fi Calling Activation Wizard（集成 Wi-Fi Calling 激活与诊断向导）**
+  - 自动识别 SIM 卡 ICCID / IMSI / PLMN / SMSC / 目标 ePDG 网关。
+  - **一键网络体检**：检测 HTTP 出口国家/ISP、STUN UDP 穿透出口 IP、系统 DNS（含 Fake-IP 检测）与 DoH 真实 ePDG IP，精准定位连不上的原因。
+  - 支持全局 TUN 代理或**单卡独立 SOCKS5 代理**，并内置英国官方免费短号测试（`85075 -> INFO` / `97888 -> CALLING`）。
+- **Modern Local Web GUI（现代 macOS 风格本地 Web 界面）**
+  - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
+  - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、系统桌面通知、Webhook 转发（可对接 Telegram / Bark / 企业微信等）。
+- **Optional eSIM Profile Switch & Download（可选集成 `lpac` 小白卡切卡/写卡）**
+  - 自动检测本机 `lpac`（或 EasyLPAC 内置 `lpac`），在同一界面完成小白卡内多张 eSIM 切换、自动释放/重连 VoWiFi 及 `LPA:1$...` 下载写入。
+
+---
+
+## 🚀 Quick Start / 快速开始
+
+### 1. Run / 运行
+插上 USB 智能卡读卡器（插入实体 SIM 卡或写入了 eSIM 的小白卡），确保网络已具备目标运营商允许的出口节点（开启 TUN 模式或准备好 SOCKS5 代理端口）：
+
+```bash
+# macOS / Linux
+./kardfi --open
+
+# Windows
+kardfi.exe --open
+```
+
+默认会在本地 `http://127.0.0.1:8765` 启动服务并自动打开浏览器（仅监听回环地址 `127.0.0.1`，不对外暴露）。
+
+### 2. CLI Flags / 启动参数
+| Flag | Default | Description |
+|---|---|---|
+| `--addr` | `127.0.0.1:8765` | Web 服务监听地址 |
+| `--data` | `./data` | 卡片配置与短信持久化目录 |
+| `--reader` | *(auto)* | 指定默认 PC/SC 读卡器名称 |
+| `--proxy` | *(empty)* | 默认 SOCKS5 代理地址（如 `127.0.0.1:7897`） |
+| `--auto-connect` | `true` | 启动时自动读取读卡器并连接 VoWiFi |
+| `--open` | `false` | 启动后自动打开系统默认浏览器 |
+
+---
+
+## 🛠 Build from Source / 从源码编译
+
+需要 **Go 1.26+**（Windows 交叉编译无需 CGO；macOS 需要 Xcode Command Line Tools；Linux 需要 `libpcsclite-dev`）。
+
+```bash
+# Build for current OS
+make build
+
+# Cross-compile Windows amd64 (.exe) from macOS/Linux (zero CGO!)
+make build-windows
+```
+
+Linux 运行前请确保已安装并启动 `pcscd`：
+```bash
+sudo apt install pcscd libpcsclite-dev
+sudo systemctl enable --now pcscd
+```
+
+---
+
+## 🗺 Roadmap / 开源规划
+
+- [x] macOS / Windows / Linux 原生 Go PC/SC 读卡器驱动（零 Python 依赖）
+- [x] 676 份运营商配置自动识别 + 用户态 VoWiFi / IMS 双向短信
+- [x] Wi-Fi Calling 激活向导（IP / STUN UDP / ePDG DNS 一键体检 + 单卡代理）
+- [x] 多卡 ICCID 分组收件箱 + 长短信合并 + OTP 一键复制 + Webhook 推送
+- [x] 集成 `lpac` 实现小白卡 eSIM 列表切换与写卡
+- [ ] **v0.2**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
+- [ ] **v0.3**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器 WebRTC 接听/拨打 VoWiFi 电话
+- [ ] **v0.4**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
+
+---
+
+## 📄 License & Acknowledgements / 协议与致谢
+
+本项目基于 **MIT License** 开源，详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+
+特别致谢以下开源项目（均保留原始 MIT 许可与署名）：
+- [`NekokoLPA2 / mobilecore`](https://github.com/iebb/NekokoLPA2)（Proletarius VoWiFi Go 核心与运营商配置库）
+- [`swu-go`](https://github.com/1239t/swu-go)（纯 Go IKEv2 / SWu-ePDG 实现）
+- [`lpac`](https://github.com/estkme-group/lpac)（开源 eUICC Local Profile Assistant）

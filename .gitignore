@@ -1,0 +1,11 @@
+# Runtime data (contains personal SIM ICCIDs and SMS messages)
+data/
+
+# Compiled binaries
+/kardfi
+/kardfi.exe
+/dist/
+
+# OS files
+.DS_Store
+Thumbs.db

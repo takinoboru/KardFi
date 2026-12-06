@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KardFi — Cross-Platform SIM / eSIM VoWiFi Client</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --sidebar: #fbfbfd;
+    --border: rgba(0, 0, 0, 0.08);
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #007aff;
+    --accent-hover: #0062cc;
+    --green: #34c759;
+    --amber: #ff9f0a;
+    --red: #ff3b30;
+    --bubble-in: #e9e9eb;
+    --bubble-out: #007aff;
+    --hover: rgba(0, 0, 0, 0.045);
+    --active: rgba(0, 122, 255, 0.12);
+    --card-bg: #f9fafb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101114;
+      --panel: #1b1c20;
+      --sidebar: #151619;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f5f5f7;
+      --muted: #98989f;
+      --accent: #0a84ff;
+      --accent-hover: #409cff;
+      --bubble-in: #2c2d33;
+      --bubble-out: #0a84ff;
+      --hover: rgba(255, 255, 255, 0.06);
+      --active: rgba(10, 132, 255, 0.22);
+      --card-bg: #222328;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    height: 58px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    color: #fff; font-weight: 800; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+  .version-tag { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+  .nav-tabs {
+    display: flex; gap: 4px; background: var(--hover); padding: 3px; border-radius: 10px;
+  }
+  .nav-tab {
+    border: none; background: transparent; color: var(--muted);
+    padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .nav-tab.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .status-group { display: flex; align-items: center; gap: 8px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--hover); border: 1px solid var(--border); white-space: nowrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ready { background: var(--green); box-shadow: 0 0 0 3px rgba(52,199,89,0.22); }
+  .dot.connecting { background: var(--amber); animation: pulse 1.2s infinite; }
+  .dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .phone-badge {
+    padding: 5px 10px; border-radius: 8px; background: var(--active); color: var(--accent);
+    font-size: 13px; font-weight: 600; font-family: ui-monospace, monospace;
+    cursor: pointer; border: none;
+  }
+  button.btn {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: background .15s; white-space: nowrap;
+  }
+  button.btn:hover:not(:disabled) { background: var(--hover); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.btn.danger { color: var(--red); }
+
+  .error-banner {
+    background: rgba(255,59,48,0.12); color: var(--red);
+    border-bottom: 1px solid rgba(255,59,48,0.25);
+    padding: 8px 18px; font-size: 13px; display: none;
+  }
+  .error-banner.show { display: block; }
+
+  .view { flex: 1; display: none; min-height: 0; }
+  .view.active { display: flex; }
+
+  /* Inbox View */
+  aside {
+    width: 310px; background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .card-filter-bar {
+    padding: 10px 12px 6px; display: flex; gap: 6px; overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+  }
+  .chip {
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    background: var(--hover); color: var(--muted); border: 1px solid transparent;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--active); color: var(--accent); border-color: rgba(0,122,255,0.25); }
+  .sidebar-top { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+  .input {
+    width: 100%; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-size: 13px; outline: none;
+  }
+  .input:focus { border-color: var(--accent); }
+  select.input { cursor: pointer; }
+
+  .thread-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .thread-item { padding: 10px 12px; border-radius: 10px; cursor: pointer; margin-bottom: 3px; }
+  .thread-item:hover { background: var(--hover); }
+  .thread-item.active { background: var(--active); }
+  .thread-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .thread-peer { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thread-time { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .thread-preview { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar-footer {
+    padding: 10px 12px; border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px;
+  }
+  .sidebar-footer code { font-family: ui-monospace, monospace; font-size: 11px; }
+
+  .chat { flex: 1; display: flex; flex-direction: column; background: var(--panel); min-width: 0; }
+  .chat-header {
+    height: 50px; padding: 0 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .chat-title { font-weight: 600; font-size: 15px; }
+  .chat-subtitle { font-size: 12px; color: var(--muted); }
+  .messages { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .empty-state { margin: auto; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+  .msg-row { display: flex; flex-direction: column; max-width: 78%; }
+  .msg-row.inbound { align-self: flex-start; align-items: flex-start; }
+  .msg-row.outbound { align-self: flex-end; align-items: flex-end; }
+  .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; padding: 0 4px; }
+  .bubble {
+    padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg-row.inbound .bubble { background: var(--bubble-in); border-bottom-left-radius: 5px; }
+  .msg-row.outbound .bubble { background: var(--bubble-out); color: #fff; border-bottom-right-radius: 5px; }
+  .otp-bar { margin-top: 7px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .otp-btn {
+    background: var(--panel); color: var(--accent); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 4px 10px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; font-family: ui-monospace, monospace;
+  }
+  .otp-btn:hover { background: var(--accent); color: #fff; }
+  .copy-small {
+    background: transparent; border: none; color: var(--muted);
+    font-size: 11.5px; cursor: pointer; padding: 2px 6px; border-radius: 5px;
+  }
+  .copy-small:hover { background: var(--hover); color: var(--text); }
+
+  .composer {
+    padding: 12px 18px; border-top: 1px solid var(--border); background: var(--sidebar);
+    display: flex; gap: 10px; align-items: flex-end; flex-shrink: 0;
+  }
+  .composer-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  textarea.msg-input {
+    width: 100%; resize: none; min-height: 40px; max-height: 120px;
+    padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-size: 14px; font-family: inherit; outline: none;
+  }
+  textarea.msg-input:focus { border-color: var(--accent); }
+
+  /* Wizard & Settings Views */
+  .page-scroll {
+    flex: 1; overflow-y: auto; padding: 24px;
+    display: flex; justify-content: center;
+  }
+  .page-container {
+    width: 100%; max-width: 880px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px;
+  }
+  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--active); color: var(--accent);
+    font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .card p.desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.55; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .diag-box {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    font-size: 13px; line-height: 1.65; display: none;
+  }
+  .diag-box.show { display: block; }
+  .diag-kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin-bottom: 8px; }
+  .diag-k { color: var(--muted); font-weight: 500; }
+  .diag-v { font-family: ui-monospace, monospace; font-size: 12.5px; word-break: break-all; }
+  .advice-item { margin-top: 4px; padding: 6px 10px; border-radius: 8px; background: var(--active); color: var(--text); font-size: 12.5px; }
+
+  .profile-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; background: var(--card-bg);
+    border: 1px solid var(--border); margin-top: 8px;
+  }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; background: var(--hover); color: var(--muted);
+  }
+  .badge.enabled { background: rgba(52,199,89,0.18); color: var(--green); }
+
+  .logs-drawer {
+    border-top: 1px solid var(--border); background: var(--sidebar);
+    max-height: 150px; overflow-y: auto; padding: 8px 16px;
+    font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--muted);
+    display: none; flex-shrink: 0;
+  }
+  .logs-drawer.open { display: block; }
+  .log-line { padding: 2px 0; }
+  .log-line.error { color: var(--red); }
+  .log-line.sms { color: var(--green); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: rgba(29,29,31,0.92); color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: all .2s; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">KF</div>
+      <div>
+        <span class="brand-title">KardFi</span>
+        <span class="version-tag" id="verTag">v0.1.0</span>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="inbox">短信收件箱</button>
+        <button class="nav-tab" data-tab="wizard">Wi-Fi Calling 激活向导</button>
+        <button class="nav-tab" data-tab="esim">eSIM 切卡与设置</button>
+      </div>
+    </div>
+
+    <div class="status-group">
+      <div class="status-pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">初始化中...</span>
+      </div>
+      <button class="phone-badge" id="phoneBadge" style="display:none" title="点击复制手机号"></button>
+      <button class="btn" id="notifyBtn">通知</button>
+      <button class="btn" id="logsBtn">日志</button>
+      <button class="btn primary" id="connectBtn">连接</button>
+      <button class="btn danger" id="disconnectBtn" style="display:none">断开</button>
+    </div>
+  </header>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- TAB 1: INBOX -->
+  <div class="view active" id="view-inbox">
+    <aside>
+      <div class="card-filter-bar" id="cardFilterBar"></div>
+      <div class="sidebar-top">
+        <input class="input" id="searchInput" placeholder="搜索号码或短信内容..." />
+        <button class="btn" id="newMsgBtn">+ 新建</button>
+      </div>
+      <div class="thread-list" id="threadList"></div>
+      <div class="sidebar-footer">
+        <div id="readerFooter">读卡器: <code>-</code></div>
+        <div id="cardMetaFooter">等待读取 SIM 卡...</div>
+      </div>
+    </aside>
+
+    <section class="chat">
+      <div class="chat-header">
+        <div>
+          <div class="chat-title" id="chatTitle">全部短信</div>
+          <div class="chat-subtitle" id="chatSubtitle"></div>
+        </div>
+        <div class="chat-subtitle" id="msgCountLabel"></div>
+      </div>
+      <div class="messages" id="messagesBox"></div>
+      <div class="composer">
+        <div class="composer-col">
+          <input class="input" id="recipientInput" placeholder="收件人号码（如 85075 或 +44...）" style="display:none" />
+          <textarea class="msg-input" id="msgInput" rows="1" placeholder="输入短信内容（Enter 发送，Shift+Enter 换行）..."></textarea>
+        </div>
+        <button class="btn primary" id="sendBtn" style="height:40px;padding:0 18px;">发送</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB 2: WI-FI CALLING ACTIVATION WIZARD -->
+  <div class="view" id="view-wizard">
+    <div class="page-scroll">
+      <div class="page-container">
+        <div class="card">
+          <h3><span class="step-num">1</span> 读卡器与当前 SIM / eSIM 识别</h3>
+          <p class="desc">KardFi 直接调用系统原生 PC/SC 接口（macOS PCSC / Windows winscard / Linux pcsclite），内置 676 份全球运营商配置，插上 USB 读卡器即可自动识别。</p>
+          <div class="form-grid">
+            <div class="field">
+              <label>选择 PC/SC USB 读卡器</label>
+              <select class="input" id="wizReader"></select>
+            </div>
+            <div class="field">
+              <label>当前卡片备注名（可选）</label>
+              <input class="input" id="wizAlias" placeholder="例如：VOXI 英国保号卡" />
+            </div>
+          </div>
+          <div class="diag-box show" id="wizCardInfo">等待连接读卡器获取 SIM 信息...</div>
+          <div class="row-actions" style="margin-top:12px;">
+            <button class="btn" id="refreshReadersBtn">刷新读卡器列表</button>
+            <button class="btn primary" id="wizConnectBtn">连接并读取 SIM 卡</button>
+            <button class="btn danger" id="wizDisconnectBtn">断开并释放读卡器</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">2</span> 网络出口与 ePDG 连通性一键体检</h3>
+          <p class="desc">激活海外运营商 Wi-Fi Calling 需要目标国家 IP 且支持 UDP 500/4500（IKEv2/IPsec）。你可以直接用系统 TUN 代理（如 Clash/Sing-box TUN），也可以给当前卡单独配置 SOCKS5 代理。</p>
+          <div class="form-grid">
+            <div class="field">
+              <label>单卡独立 SOCKS5 代理（留空则走系统网络/TUN）</label>
+              <input class="input" id="wizProxy" placeholder="例如 127.0.0.1:7897" />
+            </div>
+            <div class="field">
+              <label>自定义 ePDG 地址（留空自动按 MCC/MNC 推导）</label>
+              <input class="input" id="wizEpDG" placeholder="例如 epdg.epc.mnc015.mcc234.pub.3gppnetwork.org" />
+            </div>
+            <div class="field">
+              <label>自定义 15 位 IMEI（留空自动生成）</label>
+              <input class="input" id="wizImei" placeholder="可选，留空自动生成" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" id="runDiagBtn">一键体检（IP / UDP / ePDG DNS）</button>
+            <button class="btn primary" id="saveCardPrefsBtn">保存该卡配置并重新连接</button>
+          </div>
+          <div class="diag-box" id="diagResult"></div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">3</span> Wi-Fi Calling 激活验证与快捷测试短信</h3>
+          <p class="desc">当顶部状态显示绿色“VoWiFi 已连接”且识别出手机号后，说明 IMS 已注册成功。可通过下面官方短号验证双向短信（英国 85075 由 Ofcom 规定免费）。</p>
+          <div class="row-actions">
+            <button class="btn" onclick="quickTestSms('85075', 'INFO')">🇬🇧 英国免费查询（发 INFO 到 85075）</button>
+            <button class="btn" onclick="quickTestSms('97888', 'CALLING')">🇬🇧 Vodafone/VOXI 开通指令（发 CALLING 到 97888）</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ESIM MANAGER & GLOBAL SETTINGS -->
+  <div class="view" id="view-esim">
+    <div class="page-scroll">
+      <div class="page-container">
+        <div class="card">
+          <h3>小白卡 eSIM Profile 切换与写卡（基于 lpac）</h3>
+          <p class="desc" id="lpacStatusDesc">检测本机 lpac 中...</p>
+          <div class="row-actions">
+            <button class="btn primary" id="loadEsimBtn">读取小白卡中的 eSIM 列表（自动释放 VoWiFi）</button>
+          </div>
+          <div id="esimList"></div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div class="field" style="margin-bottom:10px;">
+              <label>下载写入新 eSIM（LPA 激活码）</label>
+              <input class="input" id="lpaCodeInput" placeholder="LPA:1$smdp.example.com$MATCHING-ID" />
+            </div>
+            <button class="btn" id="downloadEsimBtn">写入新 eSIM 到小白卡</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>全局设置（短信推送转发 & lpac 路径）</h3>
+          <p class="desc">配置 Webhook URL 后，每当收到新短信会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
+          <div class="form-grid">
+            <div class="field">
+              <label>新短信 Webhook URL（POST JSON，留空关闭）</label>
+              <input class="input" id="setWebhook" placeholder="https://your-bot.example.com/sms-hook" />
+            </div>
+            <div class="field">
+              <label>自定义 lpac 可执行文件路径（留空自动查找）</label>
+              <input class="input" id="setLpacPath" placeholder="/opt/homebrew/bin/lpac 或 C:\tools\lpac.exe" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn primary" id="saveSettingsBtn">保存全局设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="logs-drawer" id="logsDrawer"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+const app = {
+  data: null,
+  tab: 'inbox',
+  selectedICCID: '__ALL__',
+  selectedPeer: '__ALL__',
+  composingNew: false,
+  search: '',
+  knownIds: new Set(),
+  initialLoaded: false,
+  notifyEnabled: false,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function copyText(text, label) {
+  try { await navigator.clipboard.writeText(text); } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  showToast(label || `已复制: ${text}`);
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  const pad = (n) => String(n).padStart(2, '0');
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function extractOtp(text) {
+  if (!text) return null;
+  let m = text.match(/(?:OTP|code|passcode|pin|验证码)[^'":\n]{0,30}['"`]([A-Za-z0-9]{4,8})['"`]/i);
+  if (m) return m[1];
+  m = text.match(/(?:OTP|code|passcode|verification|验证码|校验码)[\s:：为是]{1,6}(\d{4,8})\b/i);
+  if (m) return m[1];
+  if (/code|otp|verify|login|sign in|验证|登录/i.test(text)) {
+    m = text.match(/\b(\d{4,8})\b/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+// Tabs
+document.querySelectorAll('.nav-tab').forEach((btn) => {
+  btn.onclick = () => {
+    app.tab = btn.dataset.tab;
+    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + app.tab));
+  };
+});
+
+function renderStatus() {
+  const d = app.data;
+  if (!d) return;
+  $('verTag').textContent = `v${d.version || '0.1.0'} · ${d.os || ''}`;
+  const st = d.status || {};
+  const phase = st.phase || 'idle';
+  const registered = !!st.registered;
+  const msgReady = !!st.messaging_ready;
+  const msisdn = st.msisdn || '';
+
+  const dot = $('statusDot');
+  const text = $('statusText');
+  dot.className = 'dot';
+  if (registered && msgReady) {
+    dot.classList.add('ready');
+    text.textContent = `VoWiFi 已连接 · ${st.carrier || 'IMS'}`;
+  } else if (d.connecting || ['sim','ike','ims'].includes(phase)) {
+    dot.classList.add('connecting');
+    text.textContent = {sim:'读取 SIM 卡...', ike:'建立 ePDG 隧道...', ims:'IMS 注册中...'}[phase] || '连接中...';
+  } else if (phase === 'failed' || d.last_error) {
+    dot.classList.add('error');
+    text.textContent = '连接失败';
+  } else {
+    text.textContent = '未连接（读卡器已释放）';
+  }
+
+  const badge = $('phoneBadge');
+  if (msisdn) {
+    badge.style.display = 'inline-block';
+    badge.textContent = msisdn;
+    badge.onclick = () => copyText(msisdn, `已复制手机号: ${msisdn}`);
+  } else {
+    badge.style.display = 'none';
+  }
+
+  const isActive = registered || d.connecting || ['sim','ike','ims'].includes(phase);
+  $('connectBtn').textContent = isActive ? '重连' : '连接';
+  $('disconnectBtn').style.display = isActive ? 'inline-block' : 'none';
+  $('sendBtn').disabled = !(registered && msgReady);
+
+  const errBanner = $('errorBanner');
+  const errMsg = st.error || d.last_error || '';
+  if (errMsg && !registered) {
+    errBanner.textContent = `错误：${errMsg}`;
+    errBanner.classList.add('show');
+  } else {
+    errBanner.classList.remove('show');
+  }
+
+  $('readerFooter').innerHTML = `读卡器: <code>${escapeHtml(d.active_reader || (d.readers && d.readers[0]) || '未检测到')}</code>`;
+  const c = d.card || {};
+  if (c.iccid || c.imsi) {
+    $('cardMetaFooter').innerHTML = `ICCID: <code>${escapeHtml(c.iccid || '-')}</code><br>PLMN: <code>${escapeHtml((c.mcc||'') + '-' + (c.mnc||''))}</code> · SMSC: <code>${escapeHtml(c.smsc || '-')}</code>`;
+  }
+}
+
+function renderCardFilterBar() {
+  const cards = app.data?.cards || [];
+  const bar = $('cardFilterBar');
+  bar.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.className = 'chip' + (app.selectedICCID === '__ALL__' ? ' active' : '');
+  allBtn.textContent = `全部卡片 (${cards.length})`;
+  allBtn.onclick = () => { app.selectedICCID = '__ALL__'; app.selectedPeer = '__ALL__'; renderInbox(); };
+  bar.appendChild(allBtn);
+
+  for (const c of cards) {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (app.selectedICCID === c.iccid ? ' active' : '');
+    const label = c.alias || c.msisdn || c.carrier || c.iccid.slice(-6);
+    btn.textContent = (c.iccid === app.data.active_iccid ? '● ' : '') + label;
+    btn.title = `ICCID: ${c.iccid}`;
+    btn.onclick = () => { app.selectedICCID = c.iccid; app.selectedPeer = '__ALL__'; renderInbox(); };
+    bar.appendChild(btn);
+  }
+}
+
+function filteredMessages() {
+  let msgs = app.data?.messages || [];
+  if (app.selectedICCID !== '__ALL__') {
+    msgs = msgs.filter((m) => m.iccid === app.selectedICCID);
+  }
+  const q = app.search.trim().toLowerCase();
+  if (q) {
+    msgs = msgs.filter((m) => (m.peer||'').toLowerCase().includes(q) || (m.content||'').toLowerCase().includes(q));
+  }
+  return msgs;
+}
+
+function renderInbox() {
+  renderCardFilterBar();
+  const msgs = filteredMessages();
+
+  // Threads
+  const byPeer = new Map();
+  for (const m of msgs) {
+    const p = m.peer || '未知';
+    if (!byPeer.has(p)) byPeer.set(p, []);
+    byPeer.get(p).push(m);
+  }
+  const peers = Array.from(byPeer.entries()).sort((a, b) =>
+    (b[1][b[1].length-1]?.at || '').localeCompare(a[1][a[1].length-1]?.at || '')
+  );
+
+  const list = $('threadList');
+  list.innerHTML = '';
+  const allLast = msgs[msgs.length - 1];
+  const allItem = document.createElement('div');
+  allItem.className = 'thread-item' + (!app.composingNew && app.selectedPeer === '__ALL__' ? ' active' : '');
+  allItem.innerHTML = `
+    <div class="thread-head">
+      <div class="thread-peer">全部短信 (${msgs.length})</div>
+      <div class="thread-time">${allLast ? formatTime(allLast.at) : ''}</div>
+    </div>
+    <div class="thread-preview">${allLast ? escapeHtml(`${allLast.peer}: ${allLast.content}`) : '暂无短信'}</div>`;
+  allItem.onclick = () => { app.composingNew = false; app.selectedPeer = '__ALL__'; renderInbox(); };
+  list.appendChild(allItem);
+
+  for (const [peer, pMsgs] of peers) {
+    const last = pMsgs[pMsgs.length - 1];
+    const item = document.createElement('div');
+    item.className = 'thread-item' + (!app.composingNew && app.selectedPeer === peer ? ' active' : '');
+    item.innerHTML = `
+      <div class="thread-head">
+        <div class="thread-peer">${escapeHtml(peer)} <span style="font-weight:400;color:var(--muted);font-size:12px;">(${pMsgs.length})</span></div>
+        <div class="thread-time">${formatTime(last.at)}</div>
+      </div>
+      <div class="thread-preview">${escapeHtml(last.content)}</div>`;
+    item.onclick = () => { app.composingNew = false; app.selectedPeer = peer; renderInbox(); };
+    list.appendChild(item);
+  }
+
+  // Messages
+  let shown = msgs;
+  if (app.composingNew) {
+    $('chatTitle').textContent = '发送新短信';
+    $('chatSubtitle').textContent = '输入收件人号码（例如 85075 或 +44...）';
+    $('recipientInput').style.display = 'block';
+    shown = [];
+  } else if (app.selectedPeer === '__ALL__') {
+    $('chatTitle').textContent = '全部短信';
+    $('chatSubtitle').textContent = '支持按卡片筛选与关键词搜索';
+    $('recipientInput').style.display = 'block';
+  } else {
+    $('chatTitle').textContent = app.selectedPeer;
+    $('chatSubtitle').textContent = '会话记录';
+    $('recipientInput').style.display = 'none';
+    shown = msgs.filter((m) => (m.peer || '未知') === app.selectedPeer);
+  }
+
+  $('msgCountLabel').textContent = app.composingNew ? '' : `共 ${shown.length} 条`;
+  const box = $('messagesBox');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = '';
+
+  if (shown.length === 0) {
+    box.innerHTML = `<div class="empty-state">${app.composingNew ? '在下方填写收件人和内容即可发送短信。' : '暂无短信记录。<br>保持 VoWiFi 在线时，新短信会自动实时弹出。'}</div>`;
+    return;
+  }
+
+  for (const m of shown) {
+    const dir = m.direction === 'outbound' ? 'outbound' : 'inbound';
+    const row = document.createElement('div');
+    row.className = `msg-row ${dir}`;
+    const parts = m.parts_total > 1 ? ` · 长短信 ${m.parts_received}/${m.parts_total}` : '';
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.textContent = `${dir === 'outbound' ? '发往 ' + m.peer : m.peer} · ${formatTime(m.at)}${parts}`;
+    row.appendChild(meta);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = m.content;
+    row.appendChild(bubble);
+
+    const actions = document.createElement('div');
+    actions.className = 'otp-bar';
+    const otp = dir === 'inbound' ? extractOtp(m.content) : null;
+    if (otp) {
+      const btn = document.createElement('button');
+      btn.className = 'otp-btn';
+      btn.textContent = `复制验证码: ${otp}`;
+      btn.onclick = () => copyText(otp, `已复制验证码: ${otp}`);
+      actions.appendChild(btn);
+    }
+    const copyAll = document.createElement('button');
+    copyAll.className = 'copy-small';
+    copyAll.textContent = '复制全文';
+    copyAll.onclick = () => copyText(m.content, '已复制短信内容');
+    actions.appendChild(copyAll);
+    row.appendChild(actions);
+    box.appendChild(row);
+  }
+  if (nearBottom || !app.initialLoaded) box.scrollTop = box.scrollHeight;
+}
+
+function renderWizardAndSettings() {
+  const d = app.data;
+  if (!d) return;
+  const sel = $('wizReader');
+  const prevVal = sel.value;
+  const readers = d.readers || [];
+  sel.innerHTML = readers.length
+    ? readers.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('')
+    : '<option value="">未检测到 USB 读卡器</option>';
+  if (prevVal && readers.includes(prevVal)) sel.value = prevVal;
+  else if (d.active_reader && readers.includes(d.active_reader)) sel.value = d.active_reader;
+
+  const activeCard = (d.cards || []).find((c) => c.iccid === d.active_iccid);
+  const rawCard = d.card || {};
+  const st = d.status || {};
+  if (rawCard.iccid || activeCard) {
+    const iccid = rawCard.iccid || activeCard?.iccid || '-';
+    const imsi = rawCard.imsi || activeCard?.imsi || '-';
+    const plmn = `${rawCard.mcc || activeCard?.mcc || '-'}-${rawCard.mnc || activeCard?.mnc || '-'}`;
+    const carrier = st.carrier || activeCard?.carrier || '自动匹配中';
+    const epdg = st.epdg || activeCard?.epdg || '-';
+    const msisdn = st.msisdn || activeCard?.msisdn || '注册成功后获取';
+    $('wizCardInfo').innerHTML = `
+      <div class="diag-kv">
+        <div class="diag-k">ICCID</div><div class="diag-v">${escapeHtml(iccid)}</div>
+        <div class="diag-k">IMSI / PLMN</div><div class="diag-v">${escapeHtml(imsi)} (${escapeHtml(plmn)})</div>
+        <div class="diag-k">匹配运营商</div><div class="diag-v">${escapeHtml(carrier)}</div>
+        <div class="diag-k">ePDG 网关</div><div class="diag-v">${escapeHtml(epdg)}</div>
+        <div class="diag-k">手机号码</div><div class="diag-v">${escapeHtml(msisdn)}</div>
+      </div>`;
+    if (activeCard && !$('wizAlias').dataset.dirty) $('wizAlias').value = activeCard.alias || '';
+    if (activeCard && !$('wizProxy').dataset.dirty) $('wizProxy').value = activeCard.proxy || '';
+    if (activeCard && !$('wizEpDG').dataset.dirty) $('wizEpDG').value = activeCard.custom_epdg || '';
+    if (activeCard && !$('wizImei').dataset.dirty) $('wizImei').value = activeCard.imei || '';
+  }
+
+  $('lpacStatusDesc').innerHTML = d.lpac_available
+    ? `已检测到 <code>${escapeHtml(d.lpac_bin)}</code>，可直接在下方管理小白卡内的多个 eSIM Profile。`
+    : '本机未检测到 <code>lpac</code> 可执行文件（安装 EasyLPAC 或把 lpac 放到系统 PATH / 下方设置路径后即可启用切卡和写卡功能；不影响当前卡片的 VoWiFi 短信收发）。';
+
+  const sets = d.settings || {};
+  if (!$('setWebhook').dataset.dirty) $('setWebhook').value = sets.webhook_url || '';
+  if (!$('setLpacPath').dataset.dirty) $('setLpacPath').value = sets.lpac_path || '';
+}
+
+function renderLogs() {
+  const logs = app.data?.logs || [];
+  const drawer = $('logsDrawer');
+  drawer.innerHTML = logs.map((l) => `<div class="log-line ${l.level}">[${l.time}] ${escapeHtml(l.message)}</div>`).join('');
+  drawer.scrollTop = drawer.scrollHeight;
+}
+
+function applyState(data) {
+  const msgs = data?.messages || [];
+  if (!app.initialLoaded) {
+    for (const m of msgs) app.knownIds.add(m.id);
+  } else {
+    for (const m of msgs) {
+      if (!app.knownIds.has(m.id)) {
+        app.knownIds.add(m.id);
+        if (m.direction === 'inbound') {
+          const otp = extractOtp(m.content);
+          showToast(otp ? `收到新验证码: ${otp} (${m.peer})` : `收到来自 ${m.peer} 的新短信`);
+          if (app.notifyEnabled && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification(`KardFi 新短信 · ${m.peer}`, { body: m.content });
+          }
+        }
+      }
+    }
+  }
+  app.data = data;
+  renderStatus();
+  renderInbox();
+  renderWizardAndSettings();
+  renderLogs();
+  app.initialLoaded = true;
+}
+
+['wizAlias','wizProxy','wizEpDG','wizImei','setWebhook','setLpacPath'].forEach((id) => {
+  $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; });
+});
+
+async function doConnect() {
+  await fetch('/api/connect', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ reader: $('wizReader').value || '' }),
+  });
+  showToast('正在连接 VoWiFi...');
+}
+
+async function doDisconnect() {
+  await fetch('/api/disconnect', { method: 'POST' });
+  showToast('已断开并释放读卡器');
+}
+
+$('connectBtn').onclick = doConnect;
+$('wizConnectBtn').onclick = doConnect;
+$('disconnectBtn').onclick = doDisconnect;
+$('wizDisconnectBtn').onclick = doDisconnect;
+$('logsBtn').onclick = () => $('logsDrawer').classList.toggle('open');
+$('searchInput').oninput = (e) => { app.search = e.target.value; renderInbox(); };
+$('newMsgBtn').onclick = () => { app.composingNew = true; renderInbox(); $('recipientInput').focus(); };
+
+$('notifyBtn').onclick = async () => {
+  if (!('Notification' in window)) return showToast('浏览器不支持系统通知');
+  const p = await Notification.requestPermission();
+  if (p === 'granted') {
+    app.notifyEnabled = true;
+    $('notifyBtn').textContent = '通知已开';
+    showToast('系统通知已开启');
+  }
+};
+
+$('refreshReadersBtn').onclick = async () => {
+  const r = await fetch('/api/state').then((x) => x.json());
+  applyState(r);
+  showToast(`检测到 ${(r.readers || []).length} 个读卡器`);
+};
+
+$('saveCardPrefsBtn').onclick = async () => {
+  const iccid = app.data?.active_iccid || app.data?.card?.iccid;
+  if (!iccid) return showToast('请先连接读卡器读取 SIM 卡');
+  const res = await fetch('/api/card/prefs', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      iccid,
+      alias: $('wizAlias').value.trim(),
+      proxy: $('wizProxy').value.trim(),
+      custom_epdg: $('wizEpDG').value.trim(),
+      imei: $('wizImei').value.trim(),
+    }),
+  });
+  if (res.ok) {
+    ['wizAlias','wizProxy','wizEpDG','wizImei'].forEach((id) => delete $(id).dataset.dirty);
+    showToast('配置已保存，正在重连 VoWiFi...');
+    await doConnect();
+  }
+};
+
+$('runDiagBtn').onclick = async () => {
+  const box = $('diagResult');
+  box.classList.add('show');
+  box.innerHTML = '正在检测 HTTP 出口、STUN UDP 连通性与 ePDG DNS 解析，请稍候...';
+  const res = await fetch('/api/diagnose', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      epdg: $('wizEpDG').value.trim(),
+      proxy: $('wizProxy').value.trim(),
+    }),
+  }).then((r) => r.json());
+  box.innerHTML = `
+    <div class="diag-kv">
+      <div class="diag-k">HTTP 出口 IP</div><div class="diag-v">${escapeHtml(res.http_exit_ip || res.http_error || '-')} · ${escapeHtml(res.http_country || '')} (${escapeHtml(res.http_isp || '')})</div>
+      <div class="diag-k">UDP 出口 (STUN)</div><div class="diag-v">${res.udp_reachable ? '✅ 通畅 · ' + escapeHtml(res.udp_exit_ip) : '❌ 失败: ' + escapeHtml(res.udp_error || 'timeout')}</div>
+      <div class="diag-k">目标 ePDG 域名</div><div class="diag-v">${escapeHtml(res.epdg_host || '未读取 SIM 卡')}</div>
+      <div class="diag-k">系统 DNS 解析</div><div class="diag-v">${escapeHtml((res.local_dns || []).join(', ') || '-')}</div>
+      <div class="diag-k">DoH 真实 IP</div><div class="diag-v">${escapeHtml((res.real_dns || []).join(', ') || '-')}</div>
+    </div>
+    ${(res.advice || []).map((a) => `<div class="advice-item">💡 ${escapeHtml(a)}</div>`).join('')}`;
+};
+
+async function quickTestSms(to, text) {
+  const res = await fetch('/api/sms', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ recipient: to, text }),
+  });
+  const out = await res.json();
+  if (!res.ok) return showToast('发送失败: ' + (out.error || '请确认 VoWiFi 已连接'));
+  showToast(`已发送 ${text} 到 ${to}，请切回“短信收件箱”查看回信`);
+}
+
+async function handleSend() {
+  const text = $('msgInput').value.trim();
+  const recipient = (app.composingNew || app.selectedPeer === '__ALL__')
+    ? $('recipientInput').value.trim()
+    : app.selectedPeer;
+  if (!recipient) { showToast('请先填写收件人号码'); return; }
+  if (!text) return;
+  $('sendBtn').disabled = true;
+  try {
+    const res = await fetch('/api/sms', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ recipient, text }),
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || '发送失败');
+    $('msgInput').value = '';
+    app.composingNew = false;
+    app.selectedPeer = recipient;
+    showToast(`已发送至 ${recipient}`);
+  } catch (e) {
+    showToast(`发送失败: ${e.message}`);
+  } finally {
+    renderStatus();
+  }
+}
+$('sendBtn').onclick = handleSend;
+$('msgInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+});
+
+$('loadEsimBtn').onclick = async () => {
+  const reader = encodeURIComponent($('wizReader').value || '');
+  const list = $('esimList');
+  list.innerHTML = '<div style="margin-top:10px;color:var(--muted);font-size:13px;">正在读取小白卡 eSIM 列表...</div>';
+  const res = await fetch(`/api/esim/profiles?release=1&reader=${reader}`);
+  const out = await res.json();
+  if (!res.ok) {
+    list.innerHTML = `<div class="advice-item" style="color:var(--red);margin-top:10px;">${escapeHtml(out.error)}</div>`;
+    return;
+  }
+  const profiles = out.profiles || [];
+  if (!profiles.length) {
+    list.innerHTML = '<div style="margin-top:10px;color:var(--muted);font-size:13px;">未找到 eSIM Profile</div>';
+    return;
+  }
+  list.innerHTML = '';
+  for (const p of profiles) {
+    const enabled = (p.profileState || '').toLowerCase() === 'enabled';
+    const row = document.createElement('div');
+    row.className = 'profile-row';
+    row.innerHTML = `
+      <div>
+        <div style="font-weight:600;font-size:14px;">${escapeHtml(p.profileNickname || p.serviceProviderName || p.profileName || '未命名 eSIM')}
+          <span class="badge ${enabled ? 'enabled' : ''}">${enabled ? '当前启用' : '未启用'}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;">ICCID: ${escapeHtml(p.iccid)}</div>
+      </div>
+      <button class="btn ${enabled ? '' : 'primary'}">${enabled ? '连接此卡 VoWiFi' : '切换并连接 VoWiFi'}</button>`;
+    row.querySelector('button').onclick = async () => {
+      showToast(`正在切换到 ${p.iccid}...`);
+      const r2 = await fetch('/api/esim/enable', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ reader: $('wizReader').value || '', iccid: p.iccid, reconnect: true }),
+      });
+      const o2 = await r2.json();
+      if (!r2.ok) showToast('切换失败: ' + o2.error);
+      else showToast('切换成功，正在自动连接 VoWiFi...');
+    };
+    list.appendChild(row);
+  }
+};
+
+$('downloadEsimBtn').onclick = async () => {
+  const code = $('lpaCodeInput').value.trim();
+  if (!code) return showToast('请先输入 LPA:1$... 激活码');
+  showToast('正在下载写入 eSIM，请勿拔出读卡器...');
+  const res = await fetch('/api/esim/download', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ reader: $('wizReader').value || '', activation_code: code }),
+  });
+  const out = await res.json();
+  if (!res.ok) showToast('写入失败: ' + out.error);
+  else { $('lpaCodeInput').value = ''; showToast('eSIM 写入成功！请刷新列表并启用。'); }
+};
+
+$('saveSettingsBtn').onclick = async () => {
+  const res = await fetch('/api/settings', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      webhook_url: $('setWebhook').value.trim(),
+      lpac_path: $('setLpacPath').value.trim(),
+    }),
+  });
+  if (res.ok) {
+    delete $('setWebhook').dataset.dirty;
+    delete $('setLpacPath').dataset.dirty;
+    showToast('全局设置已保存');
+  }
+};
+
+function connectSSE() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('state', (e) => { try { applyState(JSON.parse(e.data)); } catch {} });
+  es.addEventListener('log', (e) => {
+    try {
+      const entry = JSON.parse(e.data);
+      if (app.data) { app.data.logs = [...(app.data.logs || []), entry].slice(-250); renderLogs(); }
+    } catch {}
+  });
+  es.onerror = () => setTimeout(() => { if (es.readyState === EventSource.CLOSED) connectSSE(); }, 3000);
+}
+
+if ('Notification' in window && Notification.permission === 'granted') {
+  app.notifyEnabled = true;
+  $('notifyBtn').textContent = '通知已开';
+}
+fetch('/api/state').then((r) => r.json()).then(applyState).catch(() => {});
+connectSSE();
+</script>
+</body>
+</html>
