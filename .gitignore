@@ -1,5 +1,5 @@
 # Runtime data (contains personal SIM ICCIDs and SMS messages)
-data/
+/data/
 
 # Compiled binaries
 /kardfi
