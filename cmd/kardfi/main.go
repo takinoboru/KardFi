@@ -22,13 +22,14 @@ import (
 	"github.com/takinoboru/KardFi/internal/lpac"
 	"github.com/takinoboru/KardFi/internal/pcsc"
 	"github.com/takinoboru/KardFi/internal/store"
+	"github.com/takinoboru/KardFi/internal/stt"
 	mobilecore "proletarius.local/core"
 )
 
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.2.0"
+const appVersion = "0.2.1"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -136,6 +137,7 @@ func (s *Server) snapshot() map[string]any {
 		"cards":          s.store.ListCards(),
 		"messages":       s.store.MergedMessages("__ALL__"),
 		"calls":          s.store.ListCalls("__ALL__"),
+		"stt_status":     stt.Inspect(s.sttConfig()),
 		"settings":       settings,
 		"lpac_available": lpacBin != "",
 		"lpac_bin":       lpacBin,
@@ -706,6 +708,27 @@ func main() {
 		}
 		w.Header().Set("Content-Type", "audio/wav")
 		http.ServeFile(w, r, full)
+	})
+
+	mux.HandleFunc("/api/call/transcribe", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			ID            string `json:"id"`
+			RecordingFile string `json:"recording_file"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "invalid json"})
+			return
+		}
+		updated, res, err := srv.TranscribeCall(body.ID, body.RecordingFile)
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "call": updated, "result": res})
 	})
 
 	mux.HandleFunc("/api/card/prefs", func(w http.ResponseWriter, r *http.Request) {

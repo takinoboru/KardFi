@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/hex"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/takinoboru/KardFi/internal/store"
+	"github.com/takinoboru/KardFi/internal/stt"
 	mobilecore "proletarius.local/core"
 )
 
@@ -474,6 +476,16 @@ func (h *CallHub) ObserveStatus(iccid string, status map[string]any) bool {
 	if finalized != nil {
 		_ = h.server.store.AppendCall(*finalized)
 		h.clearUplink()
+		if finalized.RecordingFile != "" {
+			sets := h.server.store.GetSettings()
+			if !sets.STTDisableAuto && stt.Inspect(h.server.sttConfig()).Available {
+				recID := finalized.ID
+				recFile := finalized.RecordingFile
+				go func() {
+					_, _, _ = h.server.TranscribeCall(recID, recFile)
+				}()
+			}
+		}
 	}
 	if notifyIncoming {
 		h.server.store.NotifyIncomingCallWebhook(iccid, notifyPeer)
@@ -611,6 +623,7 @@ func (h *CallHub) ServeAudioStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-cache, no-store")
 	w.Header().Set("X-Audio-Sample-Rate", "8000")
 	w.Header().Set("X-Audio-Channels", "1")
@@ -632,4 +645,52 @@ func (h *CallHub) ServeAudioStream(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+func (s *Server) sttConfig() stt.Config {
+	sets := s.store.GetSettings()
+	return stt.Config{
+		Provider:   sets.STTProvider,
+		Language:   sets.STTLanguage,
+		WhisperBin: sets.STTWhisperBin,
+		ModelPath:  sets.STTModelPath,
+		APIBaseURL: sets.STTAPIBaseURL,
+		APIKey:     sets.STTAPIKey,
+		APIModel:   sets.STTAPIModel,
+		DataDir:    s.store.DataDir(),
+	}
+}
+
+func (s *Server) TranscribeCall(callID, recordingFile string) (store.CallRecord, *stt.Result, error) {
+	recordingFile = strings.TrimSpace(recordingFile)
+	callID = strings.TrimSpace(callID)
+	if recordingFile == "" && callID != "" {
+		for _, c := range s.store.ListCalls("__ALL__") {
+			if c.ID == callID && c.RecordingFile != "" {
+				recordingFile = c.RecordingFile
+				break
+			}
+		}
+	}
+	fullPath, ok := s.store.RecordingPath(recordingFile)
+	if !ok {
+		return store.CallRecord{}, nil, fmt.Errorf("未找到对应的录音文件")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	res, err := stt.Transcribe(ctx, fullPath, s.sttConfig())
+	if err != nil {
+		s.addLog("error", "语音识别失败: "+err.Error())
+		return store.CallRecord{}, nil, err
+	}
+
+	updated, _ := s.store.UpdateCallTranscript(callID, recordingFile, res.Text, res.Engine)
+	preview := res.Text
+	if len([]rune(preview)) > 80 {
+		preview = string([]rune(preview)[:80]) + "..."
+	}
+	s.addLog("sms", fmt.Sprintf("语音识别完成 [%s, %dms]: %s", res.Engine, res.Duration, preview))
+	s.broadcastState()
+	return updated, res, nil
 }

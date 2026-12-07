@@ -35,10 +35,18 @@ type CardProfile struct {
 	LastSeen   string `json:"last_seen,omitempty"`
 }
 
-// AppSettings stores global KardFi preferences (e.g. webhook forwarding).
+// AppSettings stores global KardFi preferences (e.g. webhook forwarding, lpac, STT).
 type AppSettings struct {
-	WebhookURL string `json:"webhook_url,omitempty"`
-	LpacPath   string `json:"lpac_path,omitempty"`
+	WebhookURL     string `json:"webhook_url,omitempty"`
+	LpacPath       string `json:"lpac_path,omitempty"`
+	STTProvider    string `json:"stt_provider,omitempty"`     // "auto", "local", "openai"
+	STTLanguage    string `json:"stt_language,omitempty"`     // "auto", "en", "zh"
+	STTDisableAuto bool   `json:"stt_disable_auto,omitempty"` // default false => auto-transcribe when available
+	STTWhisperBin  string `json:"stt_whisper_bin,omitempty"`
+	STTModelPath   string `json:"stt_model_path,omitempty"`
+	STTAPIBaseURL  string `json:"stt_api_base_url,omitempty"`
+	STTAPIKey      string `json:"stt_api_key,omitempty"`
+	STTAPIModel    string `json:"stt_api_model,omitempty"`
 }
 
 // RawSMSRecord is a single persisted SMS segment or outbound message.
@@ -99,6 +107,10 @@ func Open(dataDir string) (*Store, error) {
 	s.loadAllMessages()
 	s.loadAllCalls()
 	return s, nil
+}
+
+func (s *Store) DataDir() string {
+	return s.dataDir
 }
 
 func sanitizeKey(iccid string) string {

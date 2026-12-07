@@ -155,7 +155,7 @@
     overflow: hidden; border: 1px solid var(--border); display: inline-block; vertical-align: middle;
   }
   .audio-meter-fill {
-    height: 100%; width: 0%; background: var(--green); transition: width 60ms linear;
+    display: block; height: 100%; width: 0%; background: var(--green); transition: width 60ms linear;
   }
   .dtmf-pad {
     display: none; gap: 6px; flex-wrap: wrap; align-items: center;
@@ -183,6 +183,16 @@
   .call-record-audio audio { height: 34px; max-width: 100%; flex: 1; min-width: 220px; }
   .badge.missed { background: rgba(255,59,48,0.16); color: var(--red); }
   .badge.live { background: rgba(52,199,89,0.22); color: var(--green); }
+  .transcript-box {
+    padding: 10px 12px; border-radius: 9px; background: var(--panel);
+    border: 1px solid var(--border); font-size: 13.5px; line-height: 1.55;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .transcript-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .transcript-text { white-space: pre-wrap; word-break: break-word; color: var(--text); }
 
   .view { flex: 1; display: none; min-height: 0; }
   .view.active { display: flex; }
@@ -555,10 +565,10 @@
 
         <div class="card">
           <h3>全局设置（短信推送转发 & lpac 路径）</h3>
-          <p class="desc">配置 Webhook URL 后，每当收到新短信会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
+          <p class="desc">配置 Webhook URL 后，每当收到新短信或来电会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
           <div class="form-grid">
             <div class="field">
-              <label>新短信 Webhook URL（POST JSON，留空关闭）</label>
+              <label>新短信 / 来电 Webhook URL（POST JSON，留空关闭）</label>
               <input class="input" id="setWebhook" placeholder="https://your-bot.example.com/sms-hook" />
             </div>
             <div class="field">
@@ -566,8 +576,61 @@
               <input class="input" id="setLpacPath" placeholder="/opt/homebrew/bin/lpac 或 C:\tools\lpac.exe" />
             </div>
           </div>
-          <div class="row-actions">
-            <button class="btn primary" id="saveSettingsBtn">保存全局设置</button>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <h3 style="margin-bottom:6px;">语音识别转文字（STT）设置</h3>
+            <p class="desc" id="sttStatusDesc">检测语音识别引擎中...</p>
+            <div class="form-grid">
+              <div class="field">
+                <label>识别引擎模式</label>
+                <select class="input" id="setSttProvider">
+                  <option value="auto">自动（优先本地离线 whisper.cpp，其次 API）</option>
+                  <option value="local">仅本地离线（whisper-cli / whisper）</option>
+                  <option value="openai">OpenAI 兼容 API（Groq / 硅基流动 / OpenAI）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>识别语言</label>
+                <select class="input" id="setSttLanguage">
+                  <option value="auto">自动检测（中/英混合）</option>
+                  <option value="en">英语（推荐：海外运营商与 Telegram 语音码）</option>
+                  <option value="zh">中文</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>自动转文字</label>
+                <select class="input" id="setSttAuto">
+                  <option value="true">开启（通话结束有录音即自动识别）</option>
+                  <option value="false">关闭（仅手动点击「语音转文字」）</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label>OpenAI 兼容 API 地址（选填）</label>
+                <input class="input" id="setSttApiBase" placeholder="https://api.groq.com/openai/v1 或 https://api.siliconflow.cn/v1" />
+              </div>
+              <div class="field">
+                <label>API Key（选填）</label>
+                <input class="input" id="setSttApiKey" type="password" placeholder="gsk_... 或 sk-..." />
+              </div>
+              <div class="field">
+                <label>API 模型名（留空自动匹配）</label>
+                <input class="input" id="setSttApiModel" placeholder="whisper-large-v3-turbo / whisper-1" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label>自定义本地 whisper-cli 路径（留空自动查找）</label>
+                <input class="input" id="setSttWhisperBin" placeholder="/opt/homebrew/bin/whisper-cli" />
+              </div>
+              <div class="field">
+                <label>自定义本地 ggml 模型路径（留空自动查找 data/models/）</label>
+                <input class="input" id="setSttModelPath" placeholder="./data/models/ggml-base.bin" />
+              </div>
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:6px;">
+            <button class="btn primary" id="saveSettingsBtn">保存全部设置</button>
           </div>
         </div>
       </div>
@@ -1119,8 +1182,20 @@ function renderWizardAndSettings() {
     : '本机未检测到 <code>lpac</code> 可执行文件（安装 EasyLPAC 或把 lpac 放到系统 PATH / 下方设置路径后即可启用切卡和写卡功能；不影响当前卡片的 VoWiFi 短信收发）。';
 
   const sets = d.settings || {};
+  const stt = d.stt_status || {};
+  $('sttStatusDesc').innerHTML = stt.available
+    ? `✅ 语音识别已就绪：当前生效引擎为 <code>${escapeHtml(stt.effective_engine === 'local' ? (stt.local_bin + (stt.local_model ? ' + ' + stt.local_model : '')) : 'OpenAI 兼容 API')}</code>。`
+    : `⚠️ ${escapeHtml(stt.hint || '未检测到语音识别引擎')}。`;
   if (!$('setWebhook').dataset.dirty) $('setWebhook').value = sets.webhook_url || '';
   if (!$('setLpacPath').dataset.dirty) $('setLpacPath').value = sets.lpac_path || '';
+  if (!$('setSttProvider').dataset.dirty) $('setSttProvider').value = sets.stt_provider || 'auto';
+  if (!$('setSttLanguage').dataset.dirty) $('setSttLanguage').value = sets.stt_language || 'auto';
+  if (!$('setSttAuto').dataset.dirty) $('setSttAuto').value = sets.stt_disable_auto ? 'false' : 'true';
+  if (!$('setSttApiBase').dataset.dirty) $('setSttApiBase').value = sets.stt_api_base_url || '';
+  if (!$('setSttApiKey').dataset.dirty) $('setSttApiKey').value = sets.stt_api_key || '';
+  if (!$('setSttApiModel').dataset.dirty) $('setSttApiModel').value = sets.stt_api_model || '';
+  if (!$('setSttWhisperBin').dataset.dirty) $('setSttWhisperBin').value = sets.stt_whisper_bin || '';
+  if (!$('setSttModelPath').dataset.dirty) $('setSttModelPath').value = sets.stt_model_path || '';
 }
 
 function renderLogs() {
@@ -1128,6 +1203,22 @@ function renderLogs() {
   const drawer = $('logsDrawer');
   drawer.innerHTML = logs.map((l) => `<div class="log-line ${l.level}">[${l.time}] ${escapeHtml(l.message)}</div>`).join('');
   drawer.scrollTop = drawer.scrollHeight;
+}
+
+function extractSpokenOtp(text) {
+  if (!text) return null;
+  const direct = extractOtp(text);
+  if (direct) return direct;
+  // Convert English spoken digit words ("five four one six five") into digits
+  const wordMap = { zero:'0', oh:'0', one:'1', two:'2', three:'3', four:'4', five:'5', six:'6', seven:'7', eight:'8', nine:'9' };
+  const normalized = text.toLowerCase().replace(/\b(zero|oh|one|two|three|four|five|six|seven|eight|nine)\b/g, (w) => wordMap[w]);
+  // Match sequences of spaced digits like "5 4 1 6 5" or "4, 8, 2, 9, 1"
+  const m = normalized.match(/(?:\d[\s,.-]*){4,8}/);
+  if (m) {
+    const digits = m[0].replace(/\D/g, '');
+    if (digits.length >= 4 && digits.length <= 8) return digits;
+  }
+  return null;
 }
 
 function formatDuration(sec) {
@@ -1230,6 +1321,7 @@ function renderCalls() {
   // Calls Tab: Readiness card
   const msisdn = st.msisdn || '';
   const carrier = st.carrier || '-';
+  const stt = d.stt_status || {};
   $('dialBtn').disabled = !callReady || isLive;
   $('callReadyBox').innerHTML = `
     <div class="diag-kv">
@@ -1239,6 +1331,8 @@ function renderCalls() {
       <div class="diag-v">${escapeHtml(msisdn || '等待注册')} · ${escapeHtml(carrier)}</div>
       <div class="diag-k">自动录音</div>
       <div class="diag-v">已开启（8 kHz PCM WAV，接听通话后自动保存，便于回听语音验证码）</div>
+      <div class="diag-k">语音转文字 (STT)</div>
+      <div class="diag-v">${stt.available ? `✅ 已就绪（${stt.effective_engine === 'local' ? '本地离线 whisper.cpp' : 'OpenAI 兼容 API'}）` : `⚠️ 未配置（${escapeHtml(stt.hint || '前往设置配置')}）`}</div>
     </div>`;
 
   // Calls Tab: History list (only rebuild DOM when calls list changes so <audio> playback is never interrupted)
@@ -1265,6 +1359,7 @@ function renderCalls() {
     const row = document.createElement('div');
     row.className = 'call-record-row';
     const recUrl = c.recording_file ? `/api/call/recordings/${encodeURIComponent(c.recording_file)}` : '';
+    const spokenOtp = c.transcript ? extractSpokenOtp(c.transcript) : null;
     row.innerHTML = `
       <div class="call-record-top">
         <div>
@@ -1283,7 +1378,17 @@ function renderCalls() {
       ${recUrl ? `
         <div class="call-record-audio">
           <audio controls preload="metadata" src="${recUrl}"></audio>
+          <button class="btn primary" style="font-size:12px;padding:5px 11px;" data-transcribe="${escapeHtml(c.id)}" data-rec="${escapeHtml(c.recording_file)}">${c.transcript ? '重新识别' : '语音转文字'}</button>
           <a class="btn" style="text-decoration:none;font-size:12px;padding:5px 10px;" href="${recUrl}" download="${escapeHtml(c.recording_file)}">下载 WAV</a>
+        </div>` : ''}
+      ${c.transcript ? `
+        <div class="transcript-box">
+          <div class="transcript-head">
+            <span>📝 语音识别结果 ${c.transcript_engine ? `· <code>${escapeHtml(c.transcript_engine)}</code>` : ''}</span>
+            <button class="copy-small" data-copy-transcript>复制文本</button>
+          </div>
+          <div class="transcript-text">${escapeHtml(c.transcript)}</div>
+          ${spokenOtp ? `<div class="otp-bar"><button class="otp-btn" data-copy-otp="${escapeHtml(spokenOtp)}">复制语音验证码: ${escapeHtml(spokenOtp)}</button></div>` : ''}
         </div>` : ''}`;
     const dialBack = row.querySelector('[data-dial]');
     if (dialBack) {
@@ -1292,6 +1397,32 @@ function renderCalls() {
         doDial(c.peer);
       };
     }
+    const transBtn = row.querySelector('[data-transcribe]');
+    if (transBtn) {
+      transBtn.onclick = async () => {
+        const origText = transBtn.textContent;
+        transBtn.disabled = true;
+        transBtn.textContent = '识别中...';
+        try {
+          const res = await fetch('/api/call/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: transBtn.dataset.transcribe, recording_file: transBtn.dataset.rec }),
+          });
+          const out = await res.json();
+          if (!res.ok) throw new Error(out.error || '语音识别失败');
+          showToast('语音转文字完成！');
+        } catch (e) {
+          showToast('识别失败: ' + e.message);
+          transBtn.disabled = false;
+          transBtn.textContent = origText;
+        }
+      };
+    }
+    const copyTr = row.querySelector('[data-copy-transcript]');
+    if (copyTr) copyTr.onclick = () => copyText(c.transcript, '已复制语音转写文本');
+    const copyOtpBtn = row.querySelector('[data-copy-otp]');
+    if (copyOtpBtn) copyOtpBtn.onclick = () => copyText(copyOtpBtn.dataset.copyOtp, `已复制语音验证码: ${copyOtpBtn.dataset.copyOtp}`);
     histEl.appendChild(row);
   }
 }
@@ -1343,8 +1474,9 @@ function applyState(data) {
   app.initialLoaded = true;
 }
 
-['wizAlias','wizProxy','wizEpDG','wizImei','setWebhook','setLpacPath'].forEach((id) => {
+['wizAlias','wizProxy','wizEpDG','wizImei','setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => {
   $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; });
+  $(id).addEventListener('change', () => { $(id).dataset.dirty = '1'; });
 });
 
 async function doConnect() {
@@ -1635,12 +1767,19 @@ $('saveSettingsBtn').onclick = async () => {
     body: JSON.stringify({
       webhook_url: $('setWebhook').value.trim(),
       lpac_path: $('setLpacPath').value.trim(),
+      stt_provider: $('setSttProvider').value,
+      stt_language: $('setSttLanguage').value,
+      stt_disable_auto: $('setSttAuto').value === 'false',
+      stt_api_base_url: $('setSttApiBase').value.trim(),
+      stt_api_key: $('setSttApiKey').value.trim(),
+      stt_api_model: $('setSttApiModel').value.trim(),
+      stt_whisper_bin: $('setSttWhisperBin').value.trim(),
+      stt_model_path: $('setSttModelPath').value.trim(),
     }),
   });
   if (res.ok) {
-    delete $('setWebhook').dataset.dirty;
-    delete $('setLpacPath').dataset.dirty;
-    showToast('全局设置已保存');
+    ['setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => delete $(id).dataset.dirty);
+    showToast('全部设置已保存');
   }
 };
 

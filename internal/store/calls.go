@@ -17,17 +17,19 @@ import (
 
 // CallRecord persists a single completed VoWiFi voice call and optional local WAV recording.
 type CallRecord struct {
-	ID            string `json:"id"`
-	ICCID         string `json:"iccid"`
-	Direction     string `json:"direction"` // "incoming" or "outgoing"
-	Peer          string `json:"peer"`
-	Outcome       string `json:"outcome"` // "answered", "missed", "rejected", "ended", "failed"
-	Codec         string `json:"codec,omitempty"`
-	StartedAt     string `json:"started_at"`
-	EndedAt       string `json:"ended_at,omitempty"`
-	DurationSec   int    `json:"duration_sec"`
-	RecordingFile string `json:"recording_file,omitempty"`
-	Error         string `json:"error,omitempty"`
+	ID               string `json:"id"`
+	ICCID            string `json:"iccid"`
+	Direction        string `json:"direction"` // "incoming" or "outgoing"
+	Peer             string `json:"peer"`
+	Outcome          string `json:"outcome"` // "answered", "missed", "rejected", "ended", "failed"
+	Codec            string `json:"codec,omitempty"`
+	StartedAt        string `json:"started_at"`
+	EndedAt          string `json:"ended_at,omitempty"`
+	DurationSec      int    `json:"duration_sec"`
+	RecordingFile    string `json:"recording_file,omitempty"`
+	Transcript       string `json:"transcript,omitempty"`
+	TranscriptEngine string `json:"transcript_engine,omitempty"`
+	Error            string `json:"error,omitempty"`
 }
 
 func (s *Store) CallsDir() string {
@@ -103,6 +105,46 @@ func (s *Store) AppendCall(rec CallRecord) error {
 	}
 	s.calls = append(s.calls, rec)
 	return nil
+}
+
+// UpdateCallTranscript saves a transcription result onto an existing call record and persists history.jsonl.
+func (s *Store) UpdateCallTranscript(callID, recordingFile, transcript, engine string) (CallRecord, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	idx := -1
+	for i := len(s.calls) - 1; i >= 0; i-- {
+		if (callID != "" && s.calls[i].ID == callID) || (recordingFile != "" && s.calls[i].RecordingFile == recordingFile) {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return CallRecord{}, false
+	}
+	s.calls[idx].Transcript = strings.TrimSpace(transcript)
+	s.calls[idx].TranscriptEngine = strings.TrimSpace(engine)
+	updated := s.calls[idx]
+	s.rewriteCallsLocked()
+	return updated, true
+}
+
+func (s *Store) rewriteCallsLocked() {
+	if err := os.MkdirAll(s.CallsDir(), 0755); err != nil {
+		return
+	}
+	var buf bytes.Buffer
+	for _, rec := range s.calls {
+		if b, err := json.Marshal(rec); err == nil {
+			buf.Write(b)
+			buf.WriteByte('\n')
+		}
+	}
+	tmpPath := filepath.Join(s.CallsDir(), "history.jsonl.tmp")
+	finalPath := filepath.Join(s.CallsDir(), "history.jsonl")
+	if err := os.WriteFile(tmpPath, buf.Bytes(), 0644); err == nil {
+		_ = os.Rename(tmpPath, finalPath)
+	}
 }
 
 // ListCalls returns call history sorted newest-first.
