@@ -1027,7 +1027,21 @@ func callRejectionErrorWithFallback(response *sip.Response, fallbackReason strin
 		}
 		return fmt.Errorf("运营商终止呼叫：SIP 487 Request Terminated")
 	}
-	return fmt.Errorf("IMS call rejected: SIP %d %s", response.StatusCode, response.Reason)
+	details := fmt.Sprintf("IMS call rejected: SIP %d %s", response.StatusCode, strings.TrimSpace(response.Reason))
+	reasonValue := ""
+	if reason := response.GetHeader("Reason"); reason != nil {
+		reasonValue = strings.TrimSpace(reason.Value())
+	}
+	if reasonValue == "" {
+		reasonValue = strings.TrimSpace(fallbackReason)
+	}
+	if reasonValue != "" {
+		details += " | Reason: " + reasonValue
+	}
+	if warn := response.GetHeader("Warning"); warn != nil && strings.TrimSpace(warn.Value()) != "" {
+		details += " | Warning: " + strings.TrimSpace(warn.Value())
+	}
+	return fmt.Errorf("%s", details)
 }
 
 func q850Cause(value string) (string, bool) {
