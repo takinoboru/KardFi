@@ -680,7 +680,9 @@ func SendEmail(ctx context.Context, cfg Config, msg Message) error {
 	return nil
 }
 
-// SendIMessage sends the SMS/OTP via macOS Messages.app (useful when Mac uses a secondary Apple ID).
+// SendIMessage sends the full SMS/OTP via macOS Messages.app.
+// When Mac uses a different Apple ID from the receiving iPhone, iPhone receives it as a
+// genuine incoming iMessage and triggers native iOS "From Messages" 1-tap keyboard OTP AutoFill.
 func SendIMessage(ctx context.Context, recipient string, msg Message) error {
 	if runtime.GOOS != "darwin" {
 		return fmt.Errorf("iMessage relay is only supported on macOS")
@@ -691,15 +693,36 @@ func SendIMessage(ctx context.Context, recipient string, msg Message) error {
 	}
 	var text strings.Builder
 	if msg.OTP != "" {
-		fmt.Fprintf(&text, "Your verification code is %s\n", msg.OTP)
+		fmt.Fprintf(&text, "【KardFi】验证码 %s\n", msg.OTP)
+	} else {
+		text.WriteString("【KardFi 短信转发】\n")
 	}
-	fmt.Fprintf(&text, "[%s] %s", msg.Sender, msg.Content)
+	fmt.Fprintf(&text, "发件人: %s\n", msg.Sender)
+	if msg.CardLabel != "" {
+		fmt.Fprintf(&text, "卡片: %s\n", msg.CardLabel)
+	}
+	if msg.At != "" {
+		fmt.Fprintf(&text, "时间: %s\n", msg.At)
+	}
+	text.WriteString("\n")
+	text.WriteString(msg.Content)
 
 	script := `on run argv
 	set targetHandle to item 1 of argv
 	set msgText to item 2 of argv
 	tell application "Messages"
-		set targetService to 1st account whose service type = iMessage
+		set targetService to missing value
+		repeat with a in accounts
+			try
+				if (service type of a) is iMessage and (enabled of a) is true then
+					set targetService to a
+					exit repeat
+				end if
+			end try
+		end repeat
+		if targetService is missing value then
+			error "No enabled iMessage account found in Messages.app"
+		end if
 		set targetBuddy to participant targetHandle of targetService
 		send msgText to targetBuddy
 	end tell
