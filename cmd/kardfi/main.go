@@ -20,6 +20,7 @@ import (
 
 	"github.com/takinoboru/KardFi/internal/diag"
 	"github.com/takinoboru/KardFi/internal/lpac"
+	"github.com/takinoboru/KardFi/internal/mcp"
 	"github.com/takinoboru/KardFi/internal/pcsc"
 	"github.com/takinoboru/KardFi/internal/store"
 	"github.com/takinoboru/KardFi/internal/stt"
@@ -30,7 +31,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.4.1"
+const appVersion = "0.4.2"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -129,10 +130,12 @@ func (s *Server) snapshot() map[string]any {
 	lastEntitlement := s.lastEntitlement
 	s.mu.Unlock()
 
+	exePath, _ := os.Executable()
 	return map[string]any{
 		"version":          appVersion,
 		"os":               runtime.GOOS,
 		"arch":             runtime.GOARCH,
+		"executable_path":  exePath,
 		"readers":          readers,
 		"active_reader":    readerName,
 		"active_iccid":     activeICCID,
@@ -504,7 +507,24 @@ func main() {
 	proxyFlag := flag.String("proxy", "", "Optional SOCKS5 proxy host:port")
 	autoConnect := flag.Bool("auto-connect", true, "Automatically connect VoWiFi on startup")
 	autoOpen := flag.Bool("open", true, "Open Web UI in default browser on startup")
+	mcpMode := flag.Bool("mcp", false, "Run as a Model Context Protocol (MCP) stdio server bridging to a running KardFi instance")
+	mcpURL := flag.String("mcp-url", "", "Target KardFi HTTP base URL for --mcp mode (default: http://<addr> or $KARDFI_URL)")
 	flag.Parse()
+
+	if *mcpMode {
+		target := strings.TrimSpace(*mcpURL)
+		if target == "" {
+			target = strings.TrimSpace(os.Getenv("KARDFI_URL"))
+		}
+		if target == "" {
+			target = "http://" + *addr
+		}
+		if err := mcp.ServeStdioProxy(context.Background(), target, appVersion, os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "KardFi MCP stdio error: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	url := "http://" + *addr
 	if isAlreadyRunning(*addr) {
@@ -533,6 +553,7 @@ func main() {
 		panic(err)
 	}
 	mux.Handle("/", http.FileServer(http.FS(subWeb)))
+	mux.Handle("/mcp", mcp.NewServer(&mcpBackend{srv: srv}))
 
 	mux.HandleFunc("/api/state", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, srv.snapshot())

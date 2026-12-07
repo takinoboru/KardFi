@@ -692,6 +692,16 @@
             <button class="btn primary" id="saveSettingsBtn" data-i18n="btn_save_settings">保存全部设置</button>
           </div>
         </div>
+
+        <div class="card">
+          <h3 data-i18n="mcp_card_title">AI 智能体接入（Model Context Protocol / MCP）</h3>
+          <p class="desc" data-i18n-html="mcp_card_desc">KardFi 原生内置 20 个 MCP 操作工具与 3 个状态资源。</p>
+          <div class="diag-box show" id="mcpInfoBox"></div>
+          <div class="row-actions" style="margin-top:12px;">
+            <button class="btn primary" id="copyMcpStdioBtn" data-i18n="btn_copy_mcp_stdio">复制 Stdio MCP 配置 (JSON)</button>
+            <button class="btn" id="copyMcpHttpBtn" data-i18n="btn_copy_mcp_http">复制 HTTP MCP 配置 (JSON)</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1296,6 +1306,15 @@ function renderWizardAndSettings() {
   if (!$('setSttApiModel').dataset.dirty) $('setSttApiModel').value = sets.stt_api_model || '';
   if (!$('setSttWhisperBin').dataset.dirty) $('setSttWhisperBin').value = sets.stt_whisper_bin || '';
   if (!$('setSttModelPath').dataset.dirty) $('setSttModelPath').value = sets.stt_model_path || '';
+
+  const mcpUrl = `${window.location.origin}/mcp`;
+  const exePath = d.executable_path || 'kardfi';
+  $('mcpInfoBox').innerHTML = `
+    <div class="diag-kv">
+      <div class="diag-k">${escapeHtml(t('mcp_k_http'))}</div><div class="diag-v"><code>${escapeHtml(mcpUrl)}</code></div>
+      <div class="diag-k">${escapeHtml(t('mcp_k_stdio'))}</div><div class="diag-v"><code>${escapeHtml(exePath)} --mcp</code></div>
+      <div class="diag-k">${escapeHtml(t('mcp_k_tools'))}</div><div class="diag-v">${escapeHtml(t('mcp_v_tools'))}</div>
+    </div>`;
 }
 
 function renderLogs() {
@@ -2070,6 +2089,30 @@ $('saveSettingsBtn').onclick = async () => {
     ['setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => delete $(id).dataset.dirty);
     showToast(t('toast_settings_saved'));
   }
+};
+
+$('copyMcpStdioBtn').onclick = () => {
+  const exePath = app.data?.executable_path || 'kardfi';
+  const cfg = {
+    mcpServers: {
+      kardfi: {
+        command: exePath,
+        args: ['--mcp'],
+      },
+    },
+  };
+  copyText(JSON.stringify(cfg, null, 2), t('toast_mcp_stdio_copied'));
+};
+
+$('copyMcpHttpBtn').onclick = () => {
+  const cfg = {
+    mcpServers: {
+      kardfi: {
+        url: `${window.location.origin}/mcp`,
+      },
+    },
+  };
+  copyText(JSON.stringify(cfg, null, 2), t('toast_mcp_http_copied'));
 };
 
 function reRenderAll() {
