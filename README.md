@@ -23,7 +23,12 @@
 - **Modern Multi-Language Local Web GUI（现代多语言本地 Web 界面）**
   - 内置 **4 种完整界面语言**（**简体中文 / 繁體中文 / English / 日本語**），彻底告别中英混杂，支持顶部一键实时切换、浏览器语言自动识别与配置持久化。
   - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
-  - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、系统桌面通知、Webhook 转发（可对接 Telegram / Bark / 企业微信等）。
+  - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、Webhook 转发（可对接 Telegram / 企业微信等）。
+  - **原生系统推送通知 + iPhone 同步一键复制 / 原生自动填充**：
+    - 收到新短信（长短信自动合并完成）时，即使关闭浏览器也能弹出 **macOS / Windows / Linux 原生系统通知**，并自动将提取出的纯验证码写入系统剪贴板（通过 **macOS 通用剪贴板** 自动同步至 iPhone）。
+    - **Bark iPhone 推送**：配置 Bark 地址后自动携带 `copy=<纯验证码>&autoCopy=1&level=timeSensitive` 推送，iPhone 锁屏秒达、点击通知自动复制纯验证码。
+    - **iOS 原生键盘「来自“邮件”」一键自动填充**：内置纯 Go SMTP（提供 iCloud / Gmail / QQ / 163 一键预设），按 Apple OTP 自动填充规范推送至 `@icloud.com` / Gmail，在 iPhone 输入验证码时键盘上方直接弹出 `来自“邮件”` 一键填入（与本机收到短信体验一致）。
+    - 可选 **macOS 信息（iMessage）转发** 与一键「发送测试通知」通道诊断。
   - **纯 Go 二维码一键识别与自动填充（`⌘V` / `Ctrl+V` 截图粘贴、全局拖拽、选择图片）**：内置零 CGO 纯 Go 二维码引擎，直接截图粘贴或拖入网页即可自动识别 **`SMSTO:` / `sms:` 短信验证二维码**（如 Google 注册验证短信，自动切到发短信页并填好号码与正文）、**`LPA:1$...` eSIM 激活二维码**（自动切到 eSIM 写卡页并填好激活码，实测兼容带彩色中心 Logo 的运营商二维码）以及 **`tel:` 电话二维码**（自动填好拨号盘）。
 - **VoWiFi Voice Calls, Auto-Recording & Speech-to-Text（VoWiFi 实时语音通话、自动录音与离线语音转文字）**
   - 接通 `mobilecore` 语音 PCM/RTP 通道：内置**纯 Go 零 CGO 的 G.711 PCMA 与 AMR-NB（RFC 4867）语音编解码器**（macOS / Windows / Linux 全平台免 C 库依赖，兼容 DITO / Smart / VOXI / giffgaff / O2 / EE 等纯 4G/5G IMS 运营商）；支持全局来电横幅、桌面通知与铃声、一键接听/拒接/挂断、DTMF 拨号盘、主动拨号及浏览器扬声器实时播放与可选麦克风上行。

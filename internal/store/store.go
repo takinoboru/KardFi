@@ -35,19 +35,29 @@ type CardProfile struct {
 	LastSeen   string `json:"last_seen,omitempty"`
 }
 
-// AppSettings stores global KardFi preferences (e.g. UI language, webhook forwarding, lpac, STT).
+// AppSettings stores global KardFi preferences (e.g. UI language, notifications, webhook forwarding, lpac, STT).
 type AppSettings struct {
-	UILang         string `json:"ui_lang,omitempty"` // "zh-CN", "zh-TW", "en", "ja"
-	WebhookURL     string `json:"webhook_url,omitempty"`
-	LpacPath       string `json:"lpac_path,omitempty"`
-	STTProvider    string `json:"stt_provider,omitempty"`     // "auto", "local", "openai"
-	STTLanguage    string `json:"stt_language,omitempty"`     // "auto", "en", "zh", "ja"
-	STTDisableAuto bool   `json:"stt_disable_auto,omitempty"` // default false => auto-transcribe when available
-	STTWhisperBin  string `json:"stt_whisper_bin,omitempty"`
-	STTModelPath   string `json:"stt_model_path,omitempty"`
-	STTAPIBaseURL  string `json:"stt_api_base_url,omitempty"`
-	STTAPIKey      string `json:"stt_api_key,omitempty"`
-	STTAPIModel    string `json:"stt_api_model,omitempty"`
+	UILang                string `json:"ui_lang,omitempty"` // "zh-CN", "zh-TW", "en", "ja"
+	WebhookURL            string `json:"webhook_url,omitempty"`
+	NotifyDisableDesktop  bool   `json:"notify_disable_desktop,omitempty"`   // default false => native OS desktop notifications enabled
+	NotifyDisableAutoCopy bool   `json:"notify_disable_auto_copy,omitempty"` // default false => auto-copy extracted OTP to clipboard (syncs via macOS Universal Clipboard)
+	NotifyOTPOnly         bool   `json:"notify_otp_only,omitempty"`          // if true, only push OTP messages to remote iPhone channels
+	BarkURL               string `json:"bark_url,omitempty"`                 // iPhone Bark push URL (https://api.day.app/<key>)
+	EmailTo               string `json:"email_to,omitempty"`                 // Recipient email (e.g. @icloud.com / Gmail for iOS native "From Mail" OTP AutoFill)
+	SMTPHost              string `json:"smtp_host,omitempty"`                // SMTP server host:port (e.g. smtp.mail.me.com:587)
+	SMTPUser              string `json:"smtp_user,omitempty"`                // SMTP username
+	SMTPPass              string `json:"smtp_pass,omitempty"`                // SMTP password / app-specific password
+	SMTPFrom              string `json:"smtp_from,omitempty"`                // Optional sender address (defaults to smtp_user)
+	IMessageTo            string `json:"imessage_to,omitempty"`              // macOS Messages.app iMessage recipient (Apple ID / phone)
+	LpacPath              string `json:"lpac_path,omitempty"`
+	STTProvider           string `json:"stt_provider,omitempty"`     // "auto", "local", "openai"
+	STTLanguage           string `json:"stt_language,omitempty"`     // "auto", "en", "zh", "ja"
+	STTDisableAuto        bool   `json:"stt_disable_auto,omitempty"` // default false => auto-transcribe when available
+	STTWhisperBin         string `json:"stt_whisper_bin,omitempty"`
+	STTModelPath          string `json:"stt_model_path,omitempty"`
+	STTAPIBaseURL         string `json:"stt_api_base_url,omitempty"`
+	STTAPIKey             string `json:"stt_api_key,omitempty"`
+	STTAPIModel           string `json:"stt_api_model,omitempty"`
 }
 
 // RawSMSRecord is a single persisted SMS segment or outbound message.

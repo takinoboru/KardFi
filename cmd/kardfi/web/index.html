@@ -641,6 +641,86 @@
         </div>
 
         <div class="card">
+          <h3 data-i18n="notify_card_title">系统推送通知与 iPhone 同步（一键复制 / 原生自动填充）</h3>
+          <p class="desc" data-i18n="notify_card_desc">收到短信后自动弹出 Mac/Windows/Linux 原生系统通知并自动复制纯验证码（macOS 通用剪贴板可同步至 iPhone）；同时可配置 Bark 一键复制或 iCloud/Gmail 邮件转发，在 iPhone 键盘上方触发与本机短信一致的「来自“邮件”」一键自动填充。</p>
+          <div class="form-grid">
+            <div class="field">
+              <label data-i18n="set_notify_desktop_label">本机系统推送通知（后台运行也弹窗）</label>
+              <select class="input" id="setNotifyDesktop">
+                <option value="true" data-i18n="opt_notify_desktop_on">开启（推荐：即使关闭网页也弹出系统横幅）</option>
+                <option value="false" data-i18n="opt_notify_desktop_off">关闭</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="set_notify_autocopy_label">自动复制验证码到剪贴板（Mac 通用剪贴板同步 iPhone）</label>
+              <select class="input" id="setNotifyAutoCopy">
+                <option value="true" data-i18n="opt_notify_autocopy_on">开启（收到验证码自动复制纯数字）</option>
+                <option value="false" data-i18n="opt_notify_autocopy_off">关闭</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="set_notify_otponly_label">iPhone 远程推送范围</label>
+              <select class="input" id="setNotifyOtpOnly">
+                <option value="false" data-i18n="opt_notify_all">转发全部新短信</option>
+                <option value="true" data-i18n="opt_notify_otp_only">仅转发含验证码的短信（过滤广告）</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <h4 style="font-size:13.5px;margin-bottom:8px;" data-i18n="notify_bark_title">方式一：Bark iPhone 推送（10 秒配置 · 点一下通知自动复制纯验证码）</h4>
+            <div class="field">
+              <label data-i18n="set_bark_url_label">Bark 推送地址或 Device Key（留空关闭）</label>
+              <input class="input" id="setBarkUrl" data-i18n-placeholder="set_bark_url_ph" placeholder="https://api.day.app/你的Key（支持自建 Bark 服务器）" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <h4 style="font-size:13.5px;margin-bottom:4px;" data-i18n="notify_email_title">方式二：iOS 原生键盘「来自“邮件”」一键自动填充（体验等同本机短信）</h4>
+            <p class="desc" style="margin-bottom:8px;" data-i18n="notify_email_desc">转发到 iPhone 自带「邮件」App 开启推送的 @icloud.com 或 Gmail 后，输入验证码时 iOS 键盘上方会自动弹出「来自“邮件”」一键填入。</p>
+            <div class="row-actions" style="margin-bottom:10px;align-items:center;">
+              <span style="font-size:12px;color:var(--muted);" data-i18n="smtp_preset_label">快速填入常用 SMTP：</span>
+              <button class="btn" type="button" data-smtp-preset="iCloud" data-smtp-host="smtp.mail.me.com:587" style="padding:3px 10px;font-size:12px;">iCloud</button>
+              <button class="btn" type="button" data-smtp-preset="Gmail" data-smtp-host="smtp.gmail.com:587" style="padding:3px 10px;font-size:12px;">Gmail</button>
+              <button class="btn" type="button" data-smtp-preset="QQ" data-smtp-host="smtp.qq.com:465" style="padding:3px 10px;font-size:12px;">QQ</button>
+              <button class="btn" type="button" data-smtp-preset="163" data-smtp-host="smtp.163.com:465" style="padding:3px 10px;font-size:12px;">163</button>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="set_email_to_label">收件邮箱（推荐填 @icloud.com 或 Gmail）</label>
+                <input class="input" id="setEmailTo" placeholder="you@icloud.com" />
+              </div>
+              <div class="field">
+                <label data-i18n="set_smtp_host_label">发件 SMTP 服务器（含端口）</label>
+                <input class="input" id="setSmtpHost" placeholder="smtp.mail.me.com:587" />
+              </div>
+              <div class="field">
+                <label data-i18n="set_smtp_user_label">SMTP 发件账号</label>
+                <input class="input" id="setSmtpUser" placeholder="you@icloud.com" />
+              </div>
+              <div class="field">
+                <label data-i18n="set_smtp_pass_label">SMTP 密码 / 应用专用密码</label>
+                <input class="input" id="setSmtpPass" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" />
+              </div>
+            </div>
+          </div>
+
+          <div id="imessageRelaySection" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <h4 style="font-size:13.5px;margin-bottom:8px;" data-i18n="notify_imessage_title">方式三：macOS 信息（iMessage）转发（选填）</h4>
+            <div class="field">
+              <label data-i18n="set_imessage_to_label">iMessage 收件人（Apple ID 邮箱或手机号，Mac 挂副号时 iPhone 可触发原生「来自“信息”」自动填充）</label>
+              <input class="input" id="setImessageTo" placeholder="your-iphone@icloud.com" />
+            </div>
+          </div>
+
+          <div class="row-actions" style="margin-top:12px;">
+            <button class="btn primary" id="saveNotifyBtn" data-i18n="btn_save_notify">保存通知与 iPhone 同步设置</button>
+            <button class="btn" id="testNotifyBtn" data-i18n="btn_test_notify">🔔 发送测试通知（验证码 482916）</button>
+          </div>
+          <div class="diag-box" id="notifyTestResult" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
           <h3 data-i18n="settings_card_title">全局设置（消息推送转发与 lpac 路径）</h3>
           <p class="desc" data-i18n="settings_card_desc">配置 Webhook URL 后，每当收到新短信或来电会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
           <div class="form-grid">
@@ -1323,6 +1403,16 @@ function renderWizardAndSettings() {
   } else {
     $('sttStatusDesc').innerHTML = escapeHtml(t('stt_not_ready', { hint: window.I18N.sttHint(stt) }));
   }
+  if (!$('setNotifyDesktop').dataset.dirty) $('setNotifyDesktop').value = sets.notify_disable_desktop ? 'false' : 'true';
+  if (!$('setNotifyAutoCopy').dataset.dirty) $('setNotifyAutoCopy').value = sets.notify_disable_auto_copy ? 'false' : 'true';
+  if (!$('setNotifyOtpOnly').dataset.dirty) $('setNotifyOtpOnly').value = sets.notify_otp_only ? 'true' : 'false';
+  if (!$('setBarkUrl').dataset.dirty) $('setBarkUrl').value = sets.bark_url || '';
+  if (!$('setEmailTo').dataset.dirty) $('setEmailTo').value = sets.email_to || '';
+  if (!$('setSmtpHost').dataset.dirty) $('setSmtpHost').value = sets.smtp_host || '';
+  if (!$('setSmtpUser').dataset.dirty) $('setSmtpUser').value = sets.smtp_user || '';
+  if (!$('setSmtpPass').dataset.dirty) $('setSmtpPass').value = sets.smtp_pass || '';
+  if (!$('setImessageTo').dataset.dirty) $('setImessageTo').value = sets.imessage_to || '';
+  if ($('imessageRelaySection')) $('imessageRelaySection').style.display = (d.os && d.os !== 'darwin') ? 'none' : '';
   if (!$('setWebhook').dataset.dirty) $('setWebhook').value = sets.webhook_url || '';
   if (!$('setLpacPath').dataset.dirty) $('setLpacPath').value = sets.lpac_path || '';
   if (!$('setSttProvider').dataset.dirty) $('setSttProvider').value = sets.stt_provider || 'auto';
@@ -1633,7 +1723,7 @@ function applyState(data) {
   app.initialLoaded = true;
 }
 
-['wizAlias','wizProxy','wizEpDG','wizImei','wizEntitlementUrl','setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => {
+['wizAlias','wizProxy','wizEpDG','wizImei','wizEntitlementUrl','setNotifyDesktop','setNotifyAutoCopy','setNotifyOtpOnly','setBarkUrl','setEmailTo','setSmtpHost','setSmtpUser','setSmtpPass','setImessageTo','setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => {
   $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; });
   $(id).addEventListener('change', () => { $(id).dataset.dirty = '1'; });
 });
@@ -2094,27 +2184,95 @@ $('downloadEsimBtn').onclick = async () => {
   else { $('lpaCodeInput').value = ''; showToast(t('toast_esim_downloaded')); }
 };
 
-$('saveSettingsBtn').onclick = async () => {
+function collectSettingsPayload() {
+  return {
+    ui_lang: window.I18N.getLang(),
+    notify_disable_desktop: $('setNotifyDesktop').value === 'false',
+    notify_disable_auto_copy: $('setNotifyAutoCopy').value === 'false',
+    notify_otp_only: $('setNotifyOtpOnly').value === 'true',
+    bark_url: $('setBarkUrl').value.trim(),
+    email_to: $('setEmailTo').value.trim(),
+    smtp_host: $('setSmtpHost').value.trim(),
+    smtp_user: $('setSmtpUser').value.trim(),
+    smtp_pass: $('setSmtpPass').value,
+    imessage_to: $('setImessageTo').value.trim(),
+    webhook_url: $('setWebhook').value.trim(),
+    lpac_path: $('setLpacPath').value.trim(),
+    stt_provider: $('setSttProvider').value,
+    stt_language: $('setSttLanguage').value,
+    stt_disable_auto: $('setSttAuto').value === 'false',
+    stt_api_base_url: $('setSttApiBase').value.trim(),
+    stt_api_key: $('setSttApiKey').value.trim(),
+    stt_api_model: $('setSttApiModel').value.trim(),
+    stt_whisper_bin: $('setSttWhisperBin').value.trim(),
+    stt_model_path: $('setSttModelPath').value.trim(),
+  };
+}
+
+async function saveAllSettings() {
   const res = await fetch('/api/settings', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({
-      ui_lang: window.I18N.getLang(),
-      webhook_url: $('setWebhook').value.trim(),
-      lpac_path: $('setLpacPath').value.trim(),
-      stt_provider: $('setSttProvider').value,
-      stt_language: $('setSttLanguage').value,
-      stt_disable_auto: $('setSttAuto').value === 'false',
-      stt_api_base_url: $('setSttApiBase').value.trim(),
-      stt_api_key: $('setSttApiKey').value.trim(),
-      stt_api_model: $('setSttApiModel').value.trim(),
-      stt_whisper_bin: $('setSttWhisperBin').value.trim(),
-      stt_model_path: $('setSttModelPath').value.trim(),
-    }),
+    body: JSON.stringify(collectSettingsPayload()),
   });
   if (res.ok) {
-    ['setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => delete $(id).dataset.dirty);
+    ['setNotifyDesktop','setNotifyAutoCopy','setNotifyOtpOnly','setBarkUrl','setEmailTo','setSmtpHost','setSmtpUser','setSmtpPass','setImessageTo','setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => delete $(id).dataset.dirty);
     showToast(t('toast_settings_saved'));
+  }
+}
+
+$('saveSettingsBtn').onclick = saveAllSettings;
+$('saveNotifyBtn').onclick = saveAllSettings;
+
+document.querySelectorAll('[data-smtp-preset]').forEach((btn) => {
+  btn.onclick = () => {
+    $('setSmtpHost').value = btn.dataset.smtpHost || '';
+    $('setSmtpHost').dataset.dirty = '1';
+    if (!$('setSmtpUser').value.trim() && $('setEmailTo').value.trim()) {
+      $('setSmtpUser').value = $('setEmailTo').value.trim();
+      $('setSmtpUser').dataset.dirty = '1';
+    }
+    showToast(t('toast_smtp_preset', { name: btn.dataset.smtpPreset }));
+  };
+});
+
+$('testNotifyBtn').onclick = async () => {
+  const btn = $('testNotifyBtn');
+  const box = $('notifyTestResult');
+  btn.disabled = true;
+  showToast(t('toast_notify_testing'));
+  try {
+    const resp = await fetch('/api/notify/test', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ settings: collectSettingsPayload() }),
+    });
+    const out = await resp.json();
+    if (!resp.ok || !out.ok) throw new Error(out.error || t('err_unknown'));
+    const channels = (out.report && out.report.channels) || [];
+    const nameMap = {
+      desktop: t('notify_ch_desktop'),
+      clipboard: t('notify_ch_clipboard'),
+      bark: t('notify_ch_bark'),
+      email: t('notify_ch_email'),
+      imessage: t('notify_ch_imessage'),
+    };
+    box.classList.add('show');
+    box.innerHTML = `<div class="diag-kv">${channels.map((ch) => {
+      const label = nameMap[ch.channel] || ch.channel;
+      let val = `<span style="color:var(--muted);">${escapeHtml(t('notify_status_off'))}</span>`;
+      if (ch.enabled) {
+        val = ch.ok
+          ? `<span style="color:var(--green);">✅ ${escapeHtml(ch.detail || 'OK')}</span>`
+          : `<span style="color:var(--red);">❌ ${escapeHtml(ch.error || 'failed')}</span>`;
+      }
+      return `<div class="diag-k">${escapeHtml(label)}</div><div class="diag-v">${val}</div>`;
+    }).join('')}</div>`;
+    showToast(t('toast_notify_test_done'));
+  } catch (e) {
+    showToast(t('toast_notify_test_fail', { err: e.message || e }));
+  } finally {
+    btn.disabled = false;
   }
 };
 

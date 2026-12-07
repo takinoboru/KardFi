@@ -21,6 +21,7 @@ import (
 	"github.com/takinoboru/KardFi/internal/diag"
 	"github.com/takinoboru/KardFi/internal/lpac"
 	"github.com/takinoboru/KardFi/internal/mcp"
+	"github.com/takinoboru/KardFi/internal/notify"
 	"github.com/takinoboru/KardFi/internal/pcsc"
 	"github.com/takinoboru/KardFi/internal/qr"
 	"github.com/takinoboru/KardFi/internal/store"
@@ -32,7 +33,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.4.4"
+const appVersion = "0.4.5"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -44,6 +45,8 @@ type Server struct {
 	mu          sync.Mutex
 	store       *store.Store
 	calls       *CallHub
+	notifier    *notify.Dispatcher
+	webUIURL    string
 	pcscMgr     *pcsc.Manager
 	engine      *mobilecore.Engine
 	generation  int64
@@ -62,7 +65,8 @@ type Server struct {
 
 func NewServer(st *store.Store) *Server {
 	s := &Server{
-		store: st,
+		store:    st,
+		webUIURL: "http://127.0.0.1:8765",
 		status: map[string]any{
 			"phase":           "idle",
 			"registered":      false,
@@ -73,7 +77,51 @@ func NewServer(st *store.Store) *Server {
 		clients:    map[chan string]struct{}{},
 	}
 	s.calls = NewCallHub(s)
+	s.notifier = notify.NewDispatcher(s.notifyConfig, s.addLog)
 	return s
+}
+
+func (s *Server) notifyConfig() notify.Config {
+	st := s.store.GetSettings()
+	s.mu.Lock()
+	webURL := s.webUIURL
+	s.mu.Unlock()
+	return notify.Config{
+		DesktopEnabled:   !st.NotifyDisableDesktop,
+		AutoCopyOTP:      !st.NotifyDisableAutoCopy,
+		OTPOnlyForRemote: st.NotifyOTPOnly,
+		BarkURL:          st.BarkURL,
+		EmailTo:          st.EmailTo,
+		SMTPHost:         st.SMTPHost,
+		SMTPUser:         st.SMTPUser,
+		SMTPPass:         st.SMTPPass,
+		SMTPFrom:         st.SMTPFrom,
+		IMessageTo:       st.IMessageTo,
+		WebUIURL:         webURL,
+	}
+}
+
+func (s *Server) cardLabel(iccid string) string {
+	if c, ok := s.store.GetCard(iccid); ok {
+		parts := []string{}
+		if strings.TrimSpace(c.Alias) != "" {
+			parts = append(parts, strings.TrimSpace(c.Alias))
+		} else if strings.TrimSpace(c.SPN) != "" {
+			parts = append(parts, strings.TrimSpace(c.SPN))
+		} else if strings.TrimSpace(c.Carrier) != "" {
+			parts = append(parts, strings.TrimSpace(c.Carrier))
+		}
+		if strings.TrimSpace(c.MSISDN) != "" {
+			parts = append(parts, strings.TrimSpace(c.MSISDN))
+		}
+		if len(parts) > 0 {
+			return strings.Join(parts, " · ")
+		}
+	}
+	if len(iccid) > 6 {
+		return "SIM …" + iccid[len(iccid)-6:]
+	}
+	return iccid
 }
 
 func (s *Server) addLog(level, msg string) {
@@ -248,6 +296,18 @@ func (h *engineHost) StoreSMS(eventJSON string) error {
 		return err
 	}
 	h.server.addLog("sms", fmt.Sprintf("收到来自 %s 的短信 (%d/%d)", rec.Sender, max(rec.ConcatSequence, 1), max(rec.ConcatTotal, 1)))
+	if h.server.notifier != nil {
+		h.server.notifier.EnqueueRawSMS(
+			iccid,
+			h.server.cardLabel(iccid),
+			rec.Sender,
+			rec.Content,
+			rec.At,
+			rec.ConcatReference,
+			rec.ConcatSequence,
+			rec.ConcatTotal,
+		)
+	}
 	h.server.broadcastState()
 	return nil
 }
@@ -547,6 +607,7 @@ func main() {
 		os.Exit(1)
 	}
 	srv := NewServer(st)
+	srv.webUIURL = url
 
 	mux := http.NewServeMux()
 	subWeb, err := fs.Sub(webFS, "web")
@@ -855,6 +916,60 @@ func main() {
 		}
 		srv.broadcastState()
 		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+
+	mux.HandleFunc("/api/notify/test", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		cfg := srv.notifyConfig()
+		var body struct {
+			Settings *store.AppSettings `json:"settings"`
+			Sender   string             `json:"sender"`
+			Content  string             `json:"content"`
+		}
+		if r.Body != nil {
+			_ = json.NewDecoder(r.Body).Decode(&body)
+		}
+		if body.Settings != nil {
+			st := *body.Settings
+			cfg = notify.Config{
+				DesktopEnabled:   !st.NotifyDisableDesktop,
+				AutoCopyOTP:      !st.NotifyDisableAutoCopy,
+				OTPOnlyForRemote: st.NotifyOTPOnly,
+				BarkURL:          st.BarkURL,
+				EmailTo:          st.EmailTo,
+				SMTPHost:         st.SMTPHost,
+				SMTPUser:         st.SMTPUser,
+				SMTPPass:         st.SMTPPass,
+				SMTPFrom:         st.SMTPFrom,
+				IMessageTo:       st.IMessageTo,
+				WebUIURL:         cfg.WebUIURL,
+			}
+		}
+		sender := strings.TrimSpace(body.Sender)
+		if sender == "" {
+			sender = "KardFi Test"
+		}
+		content := strings.TrimSpace(body.Content)
+		if content == "" {
+			content = "Your KardFi verification code is 482916. Tap to copy or AutoFill on iPhone."
+		}
+		srv.mu.Lock()
+		iccid := srv.activeICCID
+		srv.mu.Unlock()
+		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+		defer cancel()
+		report := srv.notifier.Dispatch(ctx, cfg, notify.Message{
+			ICCID:     iccid,
+			CardLabel: srv.cardLabel(iccid),
+			Sender:    sender,
+			Content:   content,
+			At:        time.Now().Format("2006-01-02 15:04:05"),
+			IsTest:    true,
+		})
+		writeJSON(w, 200, map[string]any{"ok": true, "report": report})
 	})
 
 	mux.HandleFunc("/api/diagnose", func(w http.ResponseWriter, r *http.Request) {

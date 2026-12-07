@@ -122,14 +122,13 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.4.4）
-          - **新增纯 Go 零 CGO 二维码一键解析与自动填充（截图粘贴 `⌘V` / `Ctrl+V`、全局拖拽、点击上传）**：
-            - **短信验证二维码（`SMSTO:` / RFC 5724 `sms:`）**：在电脑上直接截图 Google 等平台弹出的“扫描二维码发送验证短信”，在 KardFi 网页任意位置按 `⌘V` / `Ctrl+V` 粘贴或拖入图片，自动识别并填好目标号码与验证正文，无需再用手机中转复制
-            - **eSIM 激活二维码（`LPA:1$...`）**：直接粘贴、拖入或上传运营商邮件里的 eSIM 二维码图片（内置白边补全、全局二值化与反色识别，实测可直接解开带彩色中心 Logo 的真实运营商二维码），自动跳转到 eSIM 下载框并填好激活码
-            - **电话二维码（`tel:`）**：自动切换到语音通话页并填入拨号盘
-          - **新增 `POST /api/qr/decode` 接口与第 21 个 MCP 工具 `kardfi_decode_qr`**：AI 智能体可直接读取本地截图路径解析短信/eSIM 二维码，与网页端共用同一纯 Go 引擎（支持 PNG / JPEG / GIF / WebP，全平台免 CGO）
-          - **四语言完整适配**：简体中文 / 繁體中文 / English / 日本語全部同步新增二维码识别交互文案
-          - **包含 v0.2–v0.4.3 全套能力**：纯 Go AMR-NB + PCMA 双向语音、原生 MCP 智能体服务端（21 个工具）、GSMA TS.43 E911、USSD over IMS、自动 WAV 录音与离线 STT 语音转文字
+          ### 更新内容（v0.4.5）
+          - **新增原生系统推送通知 + iPhone 同步一键复制 / iOS 原生键盘自动填充**：
+            - **Mac / Windows / Linux 原生系统通知 + 自动复制验证码（默认开启）**：即使关闭浏览器窗口，收到短信（多段长短信自动等分片合并后再推送防刷屏）仍弹出系统通知横幅与提示音，并自动复制纯验证码到剪贴板；macOS 通过 **Apple 通用剪贴板（Universal Clipboard）** 自动同步到同一 Apple ID 的 iPhone，直接粘贴即可输入
+            - **iPhone Bark 一键复制推送**：填入 Bark 地址或 Device Key 后自动携带 `copy=<纯验证码>`、`autoCopy=1`、`level=timeSensitive` 推送到 iPhone & Apple Watch，点击一次通知自动复制纯验证码
+            - **iOS 原生键盘「来自“邮件”」一键自动填充（体验等同 iPhone 本机收短信）**：内置纯 Go SMTP（同时支持 `:465` TLS 与 `:587` STARTTLS，提供 iCloud / Gmail / QQ / 163 一键预设），按 Apple iOS OTP 自动填充规范发送邮件到你的 `@icloud.com` / Gmail，iPhone 输入验证码时键盘上方直接弹出「来自“邮件”」一键填入
+            - **macOS 信息（iMessage）转发（可选）**：支持通过 `Messages.app` 转发到指定 Apple ID / 手机号，并新增 **「🔔 发送测试通知（验证码 482916）」** 一键验收全部通道
+          - **包含 v0.2–v0.4.4 全套能力**：纯 Go 二维码粘贴/拖拽/上传解析（`SMSTO:` / `LPA:` / `tel:`）、纯 Go AMR-NB + PCMA 双向语音、原生 MCP 智能体服务端（21 个工具）、4 语言完整界面、GSMA TS.43 E911、USSD 与离线 STT 语音转文字
           EOF
       - uses: softprops/action-gh-release@v2
         with:
