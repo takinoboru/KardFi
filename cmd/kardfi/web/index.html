@@ -193,6 +193,18 @@
     font-size: 11.5px; color: var(--muted);
   }
   .transcript-text { white-space: pre-wrap; word-break: break-word; color: var(--text); }
+  .ussd-screen {
+    margin-top: 12px; padding: 14px 16px; border-radius: 10px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
+    display: none;
+  }
+  .ussd-screen.show { display: block; }
+  .ussd-reply-bar {
+    margin-top: 10px; display: none; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .ussd-reply-bar.show { display: flex; }
 
   .view { flex: 1; display: none; min-height: 0; }
   .view.active { display: flex; }
@@ -291,7 +303,7 @@
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 14px; padding: 18px 20px;
   }
-  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .step-num {
     width: 22px; height: 22px; border-radius: 50%; background: var(--active); color: var(--accent);
     font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
@@ -468,6 +480,22 @@
           <div class="row-actions">
             <button class="btn success" id="dialBtn" disabled>拨号呼叫</button>
             <button class="btn" id="testSpeakerBtn">测试扬声器并解锁来电铃声</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span>USSD 交互菜单（USSI · 如 <code>*123#</code> 查余额 / 订套餐）</span><span class="badge" id="ussdStateBadge">未启动</span></h3>
+          <p class="desc">基于 3GPP TS 24.390（USSD over IMS），适用于支持 USSI 的运营商（如 Smart 菲律宾 <code>*123#</code>）。在上方拨号框输入以 <code>#</code> 结尾的 USSD 指令也会自动走这里。</p>
+          <div class="row-actions" style="margin-bottom:10px;">
+            <input class="input" id="ussdCodeInput" value="*123#" placeholder="输入 USSD 代码，如 *123# 或 *100#" style="max-width:240px;font-family:ui-monospace,monospace;" />
+            <button class="btn primary" id="ussdSendBtn" disabled>发送 USSD</button>
+            <button class="btn" id="ussdQuickSmartBtn" disabled>🇵🇭 Smart *123# 主菜单</button>
+          </div>
+          <div class="ussd-screen" id="ussdScreen"></div>
+          <div class="ussd-reply-bar" id="ussdReplyBar">
+            <input class="input" id="ussdReplyInput" placeholder="输入回复选项（如 1、2、3）后按回车..." style="max-width:280px;font-family:ui-monospace,monospace;" />
+            <button class="btn primary" id="ussdReplyBtn">回复菜单</button>
+            <button class="btn danger" id="ussdCancelBtn">结束会话</button>
           </div>
         </div>
 
@@ -655,6 +683,8 @@ const app = {
   notifyEnabled: false,
   lastCallState: 'idle',
   callActiveSince: 0,
+  ussdSessionId: '',
+  ussdActive: false,
 };
 
 // Web Audio 8 kHz PCM live speaker + ringtone + optional mic uplink
@@ -1323,6 +1353,8 @@ function renderCalls() {
   const carrier = st.carrier || '-';
   const stt = d.stt_status || {};
   $('dialBtn').disabled = !callReady || isLive;
+  $('ussdSendBtn').disabled = !(st.registered && st.messaging_ready);
+  $('ussdQuickSmartBtn').disabled = !(st.registered && st.messaging_ready);
   $('callReadyBox').innerHTML = `
     <div class="diag-kv">
       <div class="diag-k">语音通道状态</div>
@@ -1611,9 +1643,17 @@ $('msgInput').addEventListener('keydown', (e) => {
 });
 
 // Voice Call Controls
+function isUSSDCode(str) {
+  return /^[*#][0-9*#]+#$/.test((str || '').trim());
+}
+
 async function doDial(peerOverride) {
   const peer = (peerOverride !== undefined ? peerOverride : $('dialPeerInput').value).trim();
   if (!peer) return showToast('请输入要拨打的号码');
+  if (isUSSDCode(peer)) {
+    $('ussdCodeInput').value = peer;
+    return sendUSSD(peer);
+  }
   ensureAudioContext();
   startSpeakerStream();
   const res = await fetch('/api/call/dial', {
@@ -1634,6 +1674,101 @@ $('dialBtn').onclick = () => doDial();
 $('dialPeerInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); doDial(); }
 });
+
+// USSD over IMS (USSI) Controls
+function renderUSSDState(text, active, errorMsg) {
+  const screen = $('ussdScreen');
+  const replyBar = $('ussdReplyBar');
+  const badge = $('ussdStateBadge');
+  screen.classList.add('show');
+  if (errorMsg) {
+    screen.style.color = 'var(--red)';
+    screen.textContent = '❌ ' + errorMsg;
+    badge.textContent = '失败';
+    badge.className = 'badge missed';
+    replyBar.classList.remove('show');
+    app.ussdActive = false;
+    return;
+  }
+  screen.style.color = 'var(--text)';
+  screen.textContent = text || '（运营商返回空响应）';
+  app.ussdActive = !!active;
+  if (active) {
+    badge.textContent = '会话中 · 等待回复';
+    badge.className = 'badge enabled';
+    replyBar.classList.add('show');
+    $('ussdReplyInput').focus();
+  } else {
+    badge.textContent = '已结束';
+    badge.className = 'badge';
+    replyBar.classList.remove('show');
+  }
+}
+
+async function sendUSSD(codeOverride) {
+  const cmd = (codeOverride !== undefined ? codeOverride : $('ussdCodeInput').value).trim();
+  if (!cmd) return showToast('请输入 USSD 指令（如 *123#）');
+  $('ussdSendBtn').disabled = true;
+  $('ussdQuickSmartBtn').disabled = true;
+  const screen = $('ussdScreen');
+  screen.classList.add('show');
+  screen.style.color = 'var(--muted)';
+  screen.textContent = `正在发送 USSI 指令 ${cmd}，等待运营商菜单返回...`;
+  try {
+    const res = await fetch('/api/ussd/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ command: cmd }),
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || '发送失败');
+    const r = out.result || {};
+    app.ussdSessionId = r.session_id || '';
+    renderUSSDState(r.text, !!r.session_active, '');
+  } catch (e) {
+    renderUSSDState('', false, e.message);
+  } finally {
+    renderCalls();
+  }
+}
+
+async function replyUSSD() {
+  const input = $('ussdReplyInput').value.trim();
+  if (!input) return showToast('请输入菜单选项');
+  $('ussdReplyBtn').disabled = true;
+  try {
+    const res = await fetch('/api/ussd/reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: app.ussdSessionId, input }),
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || '回复失败');
+    $('ussdReplyInput').value = '';
+    const r = out.result || {};
+    app.ussdSessionId = r.session_id || app.ussdSessionId;
+    renderUSSDState(r.text, !!r.session_active, '');
+  } catch (e) {
+    renderUSSDState('', false, e.message);
+  } finally {
+    $('ussdReplyBtn').disabled = false;
+  }
+}
+
+$('ussdSendBtn').onclick = () => sendUSSD();
+$('ussdQuickSmartBtn').onclick = () => { $('ussdCodeInput').value = '*123#'; sendUSSD('*123#'); };
+$('ussdCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendUSSD(); } });
+$('ussdReplyBtn').onclick = replyUSSD;
+$('ussdReplyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); replyUSSD(); } });
+$('ussdCancelBtn').onclick = async () => {
+  await fetch('/api/ussd/cancel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: app.ussdSessionId }),
+  }).catch(() => {});
+  app.ussdSessionId = '';
+  renderUSSDState('已主动结束 USSD 会话。', false, '');
+};
 
 $('testSpeakerBtn').onclick = () => {
   ensureAudioContext();

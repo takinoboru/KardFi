@@ -122,12 +122,14 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.2.2）
-          - **修复无 ISIM 卡（如 Smart 菲律宾）发送短信与回执 `RP-ACK` 报 `SIP 403` 的严重问题**：
-            - `imscore/sms_runtime.go` 在构造 SIP `MESSAGE` 时改为使用 IMS 注册返回的 `P-Associated-URI` 号码身份（`From` / `P-Preferred-Identity`），与语音通话逻辑保持一致
-            - 彻底解决 Smart 菲律宾双向短信发不出、以及因 `RP-ACK` 失败导致运营商 SMSC 队列卡住后续来信的问题
-            - 增强 SMS 拒收报错信息，完整展示 SIP Reason 短语
-          - **包含 v0.2.x 全部新能力**：VoWiFi 实时语音通话（来电弹窗、接听/拒接/挂断/拨号/DTMF）、自动 WAV 录音回放、本地离线 `whisper.cpp` 与 OpenAI 兼容 API 语音转文字（STT）
+          ### 更新内容（v0.3.0）
+          - **新增 USSD over IMS（USSI，3GPP TS 24.390）交互菜单支持**：
+            - 在「语音通话」页新增 **USSD 交互菜单**，支持直接发送 `*123#` 等运营商指令（在语音拨号框输入以 `#` 结尾的代码也会自动走 USSI）
+            - 完整支持 `SIP INVITE`（自动适配 `multipart/mixed` SDP+XML 及多种 3GPP TS 24.390 格式）+ 多步 `SIP INFO` 菜单回复 + `SIP BYE` 结束会话，已实测打通 Smart 菲律宾华为 IMS 网关的 `*123#` 余额查询与子菜单导航
+          - **包含 v0.2.x 全部核心能力**：
+            - VoWiFi 双向短信（含无 ISIM 卡 `P-Associated-URI` 身份与 `RP-ACK` 修复）
+            - VoWiFi 实时语音通话（全局来电弹窗、接听/拒接/挂断/拨号/DTMF 拨号盘、Web Audio 实时播放与麦克风上行）
+            - 通话自动 WAV 录音回放 + 本地离线 `whisper.cpp` / OpenAI 兼容 API 语音转文字（STT）与语音验证码提取
           EOF
       - uses: softprops/action-gh-release@v2
         with:

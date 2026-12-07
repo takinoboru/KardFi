@@ -29,7 +29,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.2.2"
+const appVersion = "0.3.0"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -729,6 +729,64 @@ func main() {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "call": updated, "result": res})
+	})
+
+	mux.HandleFunc("/api/ussd/send", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			Command string `json:"command"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Command) == "" {
+			writeJSON(w, 400, map[string]string{"error": "请输入 USSD 指令（如 *123#）"})
+			return
+		}
+		res, err := srv.ExecuteUSSDCommand("ussd", "", body.Command)
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "result": res})
+	})
+
+	mux.HandleFunc("/api/ussd/reply", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			SessionID string `json:"session_id"`
+			Input     string `json:"input"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Input) == "" {
+			writeJSON(w, 400, map[string]string{"error": "请输入菜单选项内容"})
+			return
+		}
+		res, err := srv.ExecuteUSSDCommand("ussd_reply", body.SessionID, body.Input)
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "result": res})
+	})
+
+	mux.HandleFunc("/api/ussd/cancel", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			SessionID string `json:"session_id"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, err := srv.ExecuteUSSDCommand("ussd_cancel", body.SessionID, "")
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
 	})
 
 	mux.HandleFunc("/api/card/prefs", func(w http.ResponseWriter, r *http.Request) {

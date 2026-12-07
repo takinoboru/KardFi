@@ -642,6 +642,7 @@ func (e *Engine) Command(requestJSON string) (string, error) {
 		Text       string `json:"text"`
 		Peer       string `json:"peer"`
 		Digit      string `json:"digit"`
+		SessionID  string `json:"session_id"`
 	}
 	if err := json.Unmarshal([]byte(requestJSON), &request); err != nil {
 		return "", err
@@ -731,6 +732,23 @@ func (e *Engine) Command(requestJSON string) (string, error) {
 		err = service.HangupCall(ctx)
 	case "dtmf":
 		err = service.SendCallDTMF(ctx, request.Digit)
+	case "ussd":
+		res, ussdErr := service.SendUSSD(ctx, request.Text)
+		if ussdErr != nil {
+			return "", ussdErr
+		}
+		return marshalJSON(res), nil
+	case "ussd_reply":
+		res, ussdErr := service.ContinueUSSD(ctx, request.SessionID, request.Text)
+		if ussdErr != nil {
+			return "", ussdErr
+		}
+		return marshalJSON(res), nil
+	case "ussd_cancel":
+		if cancelErr := service.CancelUSSD(ctx, request.SessionID); cancelErr != nil {
+			return "", cancelErr
+		}
+		return `{"ok":true}`, nil
 	default:
 		return "", errors.New("unknown VoWiFi command")
 	}

@@ -32,7 +32,13 @@ type SendOutcome struct {
 	PartsTotal    int
 	DeliveryState string
 }
-type USSDResult struct{}
+type USSDResult struct {
+	SessionID     string `json:"session_id,omitempty"`
+	Text          string `json:"text"`
+	Language      string `json:"language,omitempty"`
+	SessionActive bool   `json:"session_active"`
+	ErrorCode     string `json:"error_code,omitempty"`
+}
 
 // --- Delivery types ---
 

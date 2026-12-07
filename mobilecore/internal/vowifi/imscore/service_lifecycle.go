@@ -133,6 +133,7 @@ func (s *Service) activateRegisteredRuntime(lifecycleCtx context.Context, lifecy
 
 	var runtime *transportRuntime
 	var calls *callRuntime
+	var ussd *ussdRuntime
 	portCConn := reg.secureConn
 	if portCConn == nil && reg.plainConn != nil && s.cfg.Template.AllowPlainIMS {
 		portCConn = reg.plainConn
@@ -145,6 +146,7 @@ func (s *Service) activateRegisteredRuntime(lifecycleCtx context.Context, lifecy
 		// a fast carrier INVITE could land in that race window and receive 480
 		// (or no useful response) even though registration and SMS were healthy.
 		calls = newCallRuntime(s)
+		ussd = newUSSDRuntime(s)
 		runtimeCfg.IncomingSIPHandler = func(req *sip.Request, responder SIPResponder) {
 			_, release, ok := s.acquireRuntimeLease(lifecycleCtx, lifecycleID)
 			if !ok {
@@ -163,6 +165,9 @@ func (s *Service) activateRegisteredRuntime(lifecycleCtx context.Context, lifecy
 				return
 			}
 			defer release()
+			if ussd != nil && ussd.handleRequest(req, responder) {
+				return
+			}
 			calls.handleRequest(req, responder)
 		}
 		runtimeCfg.IncomingRPAck = func(target string, reference byte) {
@@ -214,6 +219,7 @@ func (s *Service) activateRegisteredRuntime(lifecycleCtx context.Context, lifecy
 	s.localAddr = s.cfg.LocalIP.String()
 	s.transportRuntime = runtime
 	s.calls = calls
+	s.ussd = ussd
 	if runtime != nil {
 		s.fax = newFaxRuntime(s)
 	} else {
@@ -273,6 +279,7 @@ func (s *Service) failRegisteredRuntimeStart(reg *registerResult, lifecycleID ui
 	s.localAddr = ""
 	s.transportRuntime = nil
 	s.calls = nil
+	s.ussd = nil
 	s.fax = nil
 	s.started = false
 	s.starting = false

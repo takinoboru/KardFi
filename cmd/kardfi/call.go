@@ -694,3 +694,44 @@ func (s *Server) TranscribeCall(callID, recordingFile string) (store.CallRecord,
 	s.broadcastState()
 	return updated, res, nil
 }
+
+// ExecuteUSSDCommand dispatches ussd / ussd_reply / ussd_cancel to mobilecore.Engine.
+func (s *Server) ExecuteUSSDCommand(action, sessionID, text string) (map[string]any, error) {
+	s.mu.Lock()
+	eng := s.engine
+	gen := s.generation
+	s.mu.Unlock()
+	if eng == nil {
+		return nil, fmt.Errorf("VoWiFi 未连接")
+	}
+
+	req := map[string]any{
+		"action":     action,
+		"generation": gen,
+	}
+	if strings.TrimSpace(sessionID) != "" {
+		req["session_id"] = strings.TrimSpace(sessionID)
+	}
+	if strings.TrimSpace(text) != "" {
+		req["text"] = strings.TrimSpace(text)
+	}
+	b, _ := json.Marshal(req)
+	respStr, err := eng.Command(string(b))
+	if err != nil {
+		s.addLog("error", fmt.Sprintf("USSD (%s %s) 失败: %v", action, strings.TrimSpace(text), err))
+		return nil, err
+	}
+
+	var parsed map[string]any
+	_ = json.Unmarshal([]byte(respStr), &parsed)
+	if txt, _ := parsed["text"].(string); strings.TrimSpace(txt) != "" {
+		snippet := strings.ReplaceAll(strings.TrimSpace(txt), "\n", " / ")
+		if len([]rune(snippet)) > 80 {
+			snippet = string([]rune(snippet)[:80]) + "..."
+		}
+		s.addLog("sms", fmt.Sprintf("USSD 回复 (%s): %s", strings.TrimSpace(text), snippet))
+	} else if action == "ussd_cancel" {
+		s.addLog("info", "已结束 USSD 会话")
+	}
+	return parsed, nil
+}

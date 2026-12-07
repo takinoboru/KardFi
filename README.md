@@ -26,6 +26,7 @@
   - 接通 `mobilecore` 语音 PCM/RTP 通道：支持全局来电横幅、桌面通知与铃声、一键接听/拒接/挂断、DTMF 拨号盘、主动拨号及浏览器扬声器实时播放（Web Audio 8 kHz PCM）与可选麦克风上行。
   - **自动 WAV 录音**：每次通话均自动保存本地 `data/calls/*.wav`，可在网页内反复回放或下载。
   - **语音识别转文字（STT）+ 自动提取语音验证码**：支持本地离线 `whisper.cpp`（`whisper-cli` + `ggml-base.bin`，Apple Silicon Metal GPU 亚秒级转写）以及任意 OpenAI 兼容语音 API（Groq / 硅基流动 / OpenAI / 自建 Whisper），自动将英文/中文语音播报转为文字并提取数字验证码一键复制。
+  - **USSD over IMS（USSI，3GPP TS 24.390）交互菜单**：支持在网页端直接发送 `*123#` 等 USSD 代码并进行多步菜单回复（查询余额、订购套餐、保号等），实测兼容 Smart 菲律宾等华为 ATS / 3GPP USSI 运营商。
 - **Optional eSIM Profile Switch & Download（可选集成 `lpac` 小白卡切卡/写卡）**
   - 自动检测本机 `lpac`（或 EasyLPAC 内置 `lpac`），在同一界面完成小白卡内多张 eSIM 切换、自动释放/重连 VoWiFi 及 `LPA:1$...` 下载写入。
 
@@ -83,8 +84,9 @@ sudo systemctl enable --now pcscd
 - [x] 多卡 ICCID 分组收件箱 + 长短信合并 + OTP 一键复制 + Webhook 推送
 - [x] 集成 `lpac` 实现小白卡 eSIM 列表切换与写卡
 - [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键、自动 WAV 录音回放与本地离线/API 语音转文字（STT）
-- [ ] **v0.3**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
-- [ ] **v0.4**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
+- [x] **v0.3**: 实现 3GPP TS 24.390 USSD over IMS（USSI），支持在桌面端交互操作 `*123#` 等运营商 USSD 菜单
+- [ ] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
+- [ ] **v0.5**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
 
 ---
 

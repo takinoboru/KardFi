@@ -70,6 +70,7 @@ type Service struct {
 	messageMu   sync.Mutex
 	messageCSeq uint32
 	calls       *callRuntime
+	ussd        *ussdRuntime
 	fax         *faxRuntime
 }
 
@@ -92,6 +93,7 @@ type serviceOperation struct {
 	lifecycleCtx context.Context
 	runtime      *transportRuntime
 	calls        *callRuntime
+	ussd         *ussdRuntime
 	fax          *faxRuntime
 	inner        *voiceclient.Client
 	registered   bool
@@ -152,6 +154,7 @@ func (s *Service) acquireLifecycleLease() (serviceOperation, func(), bool) {
 		lifecycleCtx: s.lifecycleCtx,
 		runtime:      s.transportRuntime,
 		calls:        s.calls,
+		ussd:         s.ussd,
 		fax:          s.fax,
 		inner:        s.inner,
 		registered:   s.registered,
@@ -502,30 +505,36 @@ func (s *Service) FaxSnapshot() map[string]any {
 }
 
 func (s *Service) SendUSSD(ctx context.Context, command string) (*messaging.USSDResult, error) {
-	op, release, ok := s.acquireOperation(false)
+	op, release, ok := s.acquireOperation(true)
 	if !ok {
 		return nil, fmt.Errorf("IMS service not ready")
 	}
 	defer release()
+	operationCtx, cancel := op.context(ctx)
+	defer cancel()
+	if op.ussd != nil {
+		return op.ussd.send(operationCtx, command)
+	}
 	if op.inner == nil {
 		return nil, fmt.Errorf("IMS service not ready")
 	}
-	operationCtx, cancel := op.context(ctx)
-	defer cancel()
 	return op.inner.SendUSSD(operationCtx, command)
 }
 
 func (s *Service) ContinueUSSD(ctx context.Context, sessionID, input string) (*messaging.USSDResult, error) {
-	op, release, ok := s.acquireOperation(false)
+	op, release, ok := s.acquireOperation(true)
 	if !ok {
 		return nil, fmt.Errorf("IMS service not ready")
 	}
 	defer release()
+	operationCtx, cancel := op.context(ctx)
+	defer cancel()
+	if op.ussd != nil {
+		return op.ussd.continueSession(operationCtx, sessionID, input)
+	}
 	if op.inner == nil {
 		return nil, fmt.Errorf("IMS service not ready")
 	}
-	operationCtx, cancel := op.context(ctx)
-	defer cancel()
 	return op.inner.ContinueUSSD(operationCtx, sessionID, input)
 }
 
@@ -535,11 +544,14 @@ func (s *Service) CancelUSSD(ctx context.Context, sessionID string) error {
 		return fmt.Errorf("IMS service not ready")
 	}
 	defer release()
+	operationCtx, cancel := op.context(ctx)
+	defer cancel()
+	if op.ussd != nil {
+		return op.ussd.cancel(operationCtx, sessionID)
+	}
 	if op.inner == nil {
 		return fmt.Errorf("IMS service not ready")
 	}
-	operationCtx, cancel := op.context(ctx)
-	defer cancel()
 	return op.inner.CancelUSSD(operationCtx, sessionID)
 }
 
@@ -581,6 +593,7 @@ func (s *Service) Close(ctx context.Context) error {
 	runtime := s.transportRuntime
 	fax := s.fax
 	calls := s.calls
+	ussd := s.ussd
 	swu := s.swu
 	inner := s.inner
 	s.transportRuntime = nil
@@ -599,6 +612,7 @@ func (s *Service) Close(ctx context.Context) error {
 	s.starting = false
 	s.startDone = nil
 	s.calls = nil
+	s.ussd = nil
 	s.fax = nil
 	s.swu = nil
 	s.inner = nil
@@ -607,6 +621,9 @@ func (s *Service) Close(ctx context.Context) error {
 	// arriving after closing was set will acquire the lease, observe closing and
 	// return instead of deadlocking behind this writer.
 	s.operationMu.Unlock()
+	if ussd != nil {
+		ussd.close()
+	}
 	if fax != nil {
 		fax.Close()
 	}
