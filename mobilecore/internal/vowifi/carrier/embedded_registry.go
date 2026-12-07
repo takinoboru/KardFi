@@ -43,6 +43,12 @@ type bundleDocument struct {
 }
 
 type bundleConfig struct {
+	Entitlement struct {
+		EntitlementURL string `yaml:"entitlement_url"`
+	} `yaml:"entitlement"`
+	E911 struct {
+		WiFiCallingWithoutEntitlement bool `yaml:"wifi_calling_without_entitlement"`
+	} `yaml:"e911"`
 	IMS struct {
 		Domain    string `yaml:"domain"`
 		APN       string `yaml:"apn"`
@@ -251,6 +257,8 @@ func expandBundle(document bundleDocument, selected selectedProfile, plmn string
 	p.Bundle, p.SelectorRaw, p.RegistryRevision = document.Bundle, selected.raw, EmbeddedRegistryRevision
 	p.VoWiFiIMSI = strings.TrimSpace(selected.vowifiIMSI)
 	p.IMS = strings.TrimSpace(c.IMS.Domain)
+	p.EntitlementURL = strings.TrimSpace(c.Entitlement.EntitlementURL)
+	p.WiFiCallingWithoutEntitlement = c.E911.WiFiCallingWithoutEntitlement
 	if c.IMS.APN != "" {
 		p.APN = c.IMS.APN
 	}

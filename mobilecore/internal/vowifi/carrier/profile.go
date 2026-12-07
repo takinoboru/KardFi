@@ -43,6 +43,9 @@ type Profile struct {
 	RouteMNC string `json:"route_mnc,omitempty"`
 
 	IMS string `json:"ims_domain,omitempty"`
+	// EntitlementURL is the carrier's GSMA TS.43 / Apple entitlement server URL if provided in the bundle.
+	EntitlementURL                string `json:"entitlement_url,omitempty"`
+	WiFiCallingWithoutEntitlement bool   `json:"wifi_calling_without_entitlement,omitempty"`
 	// VoWiFiIMSI is selector metadata, never a subscriber value. It is resolved
 	// against the selected card only when preparing an individual session.
 	VoWiFiIMSI string `json:"vowifi_imsi,omitempty"`

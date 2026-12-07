@@ -15,9 +15,10 @@
 - **All-Carrier Userspace VoWiFi Engine（用户态全运营商 VoWiFi 引擎）**
   - 内置 **676 份全球运营商 YAML 配置 + 35 套深度调优模板**（覆盖 Vodafone UK / VOXI、Three UK、giffgaff、3HK、AT&T、T-Mobile、Vodafone DE/AU 等），按 SIM 卡 MCC/MNC/GID1 自动匹配。
   - 纯用户态 IKEv2 / EAP-AKA / IPsec ESP + gVisor TCP/IP + IMS SIP，**无需修改系统路由或内核 XFRM**。
-- **Built-in Wi-Fi Calling Activation Wizard（集成 Wi-Fi Calling 激活与诊断向导）**
-  - 自动识别 SIM 卡 ICCID / IMSI / PLMN / SMSC / 目标 ePDG 网关。
+- **Built-in Wi-Fi Calling Activation Wizard & GSMA TS.43 E911（激活向导 + TS.43 E911 WebSheet）**
+  - 自动识别 SIM 卡 ICCID / IMSI / PLMN / SMSC / 目标 ePDG 网关与运营商内置 TS.43 Entitlement 地址。
   - **一键网络体检**：检测 HTTP 出口国家/ISP、STUN UDP 穿透出口 IP、系统 DNS（含 Fake-IP 检测）与 DoH 真实 ePDG IP，精准定位连不上的原因。
+  - **内置 GSMA TS.43 EAP-AKA 与 E911 WebSheet 激活**：直接通过 USB 读卡器与运营商 Entitlement 服务器完成 SIM 卡 EAP-AKA 鉴权、查询 `EntitlementStatus` / `AddrStatus` / `TC_Status`，并一键以 POST 方式拉起运营商官方 E911 地址登记页面（适用美卡 T-Mobile / Tello / Ultra / AT&T 等）。
   - 支持全局 TUN 代理或**单卡独立 SOCKS5 代理**，并内置英国官方免费短号测试（`85075 -> INFO` / `97888 -> CALLING`）。
 - **Modern Local Web GUI（现代 macOS 风格本地 Web 界面）**
   - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
@@ -85,7 +86,7 @@ sudo systemctl enable --now pcscd
 - [x] 集成 `lpac` 实现小白卡 eSIM 列表切换与写卡
 - [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键、自动 WAV 录音回放与本地离线/API 语音转文字（STT）
 - [x] **v0.3**: 实现 3GPP TS 24.390 USSD over IMS（USSI），支持在桌面端交互操作 `*123#` 等运营商 USSD 菜单
-- [ ] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
+- [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
 - [ ] **v0.5**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
 
 ---

@@ -23,13 +23,14 @@ import (
 	"github.com/takinoboru/KardFi/internal/pcsc"
 	"github.com/takinoboru/KardFi/internal/store"
 	"github.com/takinoboru/KardFi/internal/stt"
+	"github.com/takinoboru/KardFi/internal/ts43"
 	mobilecore "proletarius.local/core"
 )
 
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.3.0"
+const appVersion = "0.4.0"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -49,8 +50,9 @@ type Server struct {
 	activeCard  map[string]any
 	status      map[string]any
 	lastError   string
-	connecting  bool
-	logs        []LogEntry
+	connecting      bool
+	logs            []LogEntry
+	lastEntitlement *ts43.CheckResult
 
 	sseMu   sync.Mutex
 	clients map[chan string]struct{}
@@ -123,22 +125,26 @@ func (s *Server) snapshot() map[string]any {
 	activeICCID := s.activeICCID
 	lastError := s.lastError
 	connecting := s.connecting
+	entitlementMeta := s.lookupEntitlementMetaLocked()
+	lastEntitlement := s.lastEntitlement
 	s.mu.Unlock()
 
 	return map[string]any{
-		"version":        appVersion,
-		"os":             runtime.GOOS,
-		"arch":           runtime.GOARCH,
-		"readers":        readers,
-		"active_reader":  readerName,
-		"active_iccid":   activeICCID,
-		"status":         statusCopy,
-		"card":           cardCopy,
-		"cards":          s.store.ListCards(),
-		"messages":       s.store.MergedMessages("__ALL__"),
-		"calls":          s.store.ListCalls("__ALL__"),
-		"stt_status":     stt.Inspect(s.sttConfig()),
-		"settings":       settings,
+		"version":          appVersion,
+		"os":               runtime.GOOS,
+		"arch":             runtime.GOARCH,
+		"readers":          readers,
+		"active_reader":    readerName,
+		"active_iccid":     activeICCID,
+		"status":           statusCopy,
+		"card":             cardCopy,
+		"cards":            s.store.ListCards(),
+		"messages":         s.store.MergedMessages("__ALL__"),
+		"calls":            s.store.ListCalls("__ALL__"),
+		"stt_status":       stt.Inspect(s.sttConfig()),
+		"entitlement_meta": entitlementMeta,
+		"entitlement_last": lastEntitlement,
+		"settings":         settings,
 		"lpac_available": lpacBin != "",
 		"lpac_bin":       lpacBin,
 		"last_error":     lastError,
@@ -852,6 +858,31 @@ func main() {
 		defer cancel()
 		res := diag.Run(ctx, epdgHost, body.Proxy)
 		writeJSON(w, 200, res)
+	})
+
+	mux.HandleFunc("/api/entitlement/check", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			EntitlementURL string `json:"entitlement_url"`
+			Proxy          string `json:"proxy"`
+			Reader         string `json:"reader"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+		defer cancel()
+		res, err := srv.CheckEntitlement(ctx, body.EntitlementURL, body.Proxy, body.Reader)
+		if err != nil {
+			writeJSON(w, 400, map[string]any{"error": err.Error(), "result": res})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "result": res})
+	})
+
+	mux.HandleFunc("/api/entitlement/websheet", func(w http.ResponseWriter, r *http.Request) {
+		srv.ServeWebSheetLauncher(w, r)
 	})
 
 	mux.HandleFunc("/api/esim/profiles", func(w http.ResponseWriter, r *http.Request) {

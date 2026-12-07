@@ -560,7 +560,24 @@
         </div>
 
         <div class="card">
-          <h3><span class="step-num">3</span> Wi-Fi Calling 激活验证与快捷测试短信</h3>
+          <h3><span class="step-num">3</span> GSMA TS.43 Entitlement / E911 紧急地址激活（美卡 T-Mobile / AT&amp;T 等适用）</h3>
+          <p class="desc">部分运营商（如美国 T-Mobile / Tello / Ultra Mobile / AT&amp;T 等）首次启用 Wi-Fi Calling 需通过 GSMA TS.43 进行 SIM 卡 EAP-AKA 鉴权并登记 E911 紧急地址。KardFi 会自动匹配当前运营商内置的 Entitlement 地址，支持一键检测激活状态并在需要时拉起运营商官方 E911 WebSheet 页面。</p>
+          <div class="diag-box show" id="ts43MetaBox">等待读取 SIM 卡匹配运营商 Entitlement 信息...</div>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field">
+              <label>TS.43 Entitlement 服务器地址（自动匹配，支持手动覆盖）</label>
+              <input class="input" id="wizEntitlementUrl" placeholder="例如 https://eas3.msg.t-mobile.com 或 https://sentitlement2.mobile.att.net" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn primary" id="runTs43Btn">检测 TS.43 激活与 E911 状态</button>
+            <a class="btn success" id="openWebsheetBtn" href="/api/entitlement/websheet" target="_blank" rel="noopener" style="display:none;text-decoration:none;">🌐 打开运营商 E911 WebSheet 登记页</a>
+          </div>
+          <div class="diag-box" id="ts43Result"></div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">4</span> Wi-Fi Calling 激活验证与快捷测试短信</h3>
           <p class="desc">当顶部状态显示绿色“VoWiFi 已连接”且识别出手机号后，说明 IMS 已注册成功。可通过下面官方短号验证双向短信（英国 85075 由 Ofcom 规定免费）。</p>
           <div class="row-actions">
             <button class="btn" onclick="quickTestSms('85075', 'INFO')">🇬🇧 英国免费查询（发 INFO 到 85075）</button>
@@ -1212,6 +1229,22 @@ function renderWizardAndSettings() {
     : '本机未检测到 <code>lpac</code> 可执行文件（安装 EasyLPAC 或把 lpac 放到系统 PATH / 下方设置路径后即可启用切卡和写卡功能；不影响当前卡片的 VoWiFi 短信收发）。';
 
   const sets = d.settings || {};
+  const entMeta = d.entitlement_meta || {};
+  const entLast = d.entitlement_last || null;
+  if (entMeta.carrier_id) {
+    $('ts43MetaBox').innerHTML = `
+      <div class="diag-kv">
+        <div class="diag-k">当前运营商配置</div><div class="diag-v">${escapeHtml(entMeta.carrier_name || entMeta.carrier_id)} (<code>${escapeHtml(entMeta.carrier_id)}</code>)</div>
+        <div class="diag-k">免 Entitlement 直连</div><div class="diag-v">${entMeta.wifi_calling_without_entitlement ? '✅ 是（无需额外 E911 WebSheet 激活，可直接连 VoWiFi）' : '⚠️ 视运营商要求而定（美卡等通常需完成 E911 登记）'}</div>
+        <div class="diag-k">内置 TS.43 地址</div><div class="diag-v">${escapeHtml(entMeta.entitlement_url || '该运营商配置未提供默认 TS.43 地址')}</div>
+      </div>`;
+    if (!$('wizEntitlementUrl').dataset.dirty && entMeta.entitlement_url) {
+      $('wizEntitlementUrl').value = entMeta.entitlement_url;
+    }
+  }
+  if (entLast && !$('ts43Result').dataset.loading) {
+    renderTS43Result(entLast, '');
+  }
   const stt = d.stt_status || {};
   $('sttStatusDesc').innerHTML = stt.available
     ? `✅ 语音识别已就绪：当前生效引擎为 <code>${escapeHtml(stt.effective_engine === 'local' ? (stt.local_bin + (stt.local_model ? ' + ' + stt.local_model : '')) : 'OpenAI 兼容 API')}</code>。`
@@ -1506,7 +1539,7 @@ function applyState(data) {
   app.initialLoaded = true;
 }
 
-['wizAlias','wizProxy','wizEpDG','wizImei','setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => {
+['wizAlias','wizProxy','wizEpDG','wizImei','wizEntitlementUrl','setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => {
   $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; });
   $(id).addEventListener('change', () => { $(id).dataset.dirty = '1'; });
 });
@@ -1598,6 +1631,58 @@ $('runDiagBtn').onclick = async () => {
       <div class="diag-k">DoH 真实 IP</div><div class="diag-v">${escapeHtml((res.real_dns || []).join(', ') || '-')}</div>
     </div>
     ${(res.advice || []).map((a) => `<div class="advice-item">💡 ${escapeHtml(a)}</div>`).join('')}`;
+};
+
+function renderTS43Result(res, errMsg) {
+  const box = $('ts43Result');
+  const wsBtn = $('openWebsheetBtn');
+  box.classList.add('show');
+  if (errMsg && !res) {
+    box.innerHTML = `<div style="color:var(--red);">❌ ${escapeHtml(errMsg)}</div>`;
+    wsBtn.style.display = 'none';
+    return;
+  }
+  const r = res || {};
+  wsBtn.style.display = r.service_flow_url ? 'inline-block' : 'none';
+  box.innerHTML = `
+    ${errMsg ? `<div style="color:var(--red);margin-bottom:8px;">⚠️ ${escapeHtml(errMsg)}</div>` : ''}
+    ${r.summary ? `<div class="advice-item" style="margin-bottom:8px;">${escapeHtml(r.summary)}</div>` : ''}
+    <div class="diag-kv">
+      <div class="diag-k">HTTP 状态 / AKA 轮次</div><div class="diag-v">HTTP ${escapeHtml(r.http_status || '-')} · EAP-AKA 鉴权 ${escapeHtml(r.aka_rounds || 0)} 轮</div>
+      <div class="diag-k">VoWiFi 授权状态</div><div class="diag-v">${escapeHtml(r.entitlement_label || '-')}</div>
+      <div class="diag-k">运营商开通状态</div><div class="diag-v">${escapeHtml(r.prov_label || '-')}</div>
+      <div class="diag-k">服务条款 (TC)</div><div class="diag-v">${escapeHtml(r.tc_label || '-')}</div>
+      <div class="diag-k">E911 紧急地址</div><div class="diag-v">${escapeHtml(r.addr_label || '-')}</div>
+      ${r.service_flow_url ? `<div class="diag-k">E911 WebSheet</div><div class="diag-v">${escapeHtml(r.service_flow_url)}</div>` : ''}
+      ${r.message ? `<div class="diag-k">运营商提示</div><div class="diag-v">${escapeHtml(r.message)}</div>` : ''}
+    </div>
+    ${r.raw_preview ? `<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--muted);">查看运营商原始响应片段</summary><pre style="margin-top:6px;font-size:11.5px;white-space:pre-wrap;word-break:break-all;color:var(--muted);">${escapeHtml(r.raw_preview)}</pre></details>` : ''}`;
+}
+
+$('runTs43Btn').onclick = async () => {
+  const box = $('ts43Result');
+  box.classList.add('show');
+  box.dataset.loading = '1';
+  box.innerHTML = '正在通过 USB SIM 卡执行 GSMA TS.43 EAP-AKA 鉴权并查询 E911 激活状态，请稍候...';
+  $('runTs43Btn').disabled = true;
+  try {
+    const resp = await fetch('/api/entitlement/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        entitlement_url: $('wizEntitlementUrl').value.trim(),
+        proxy: $('wizProxy').value.trim(),
+        reader: $('wizReader').value || '',
+      }),
+    });
+    const out = await resp.json();
+    renderTS43Result(out.result, resp.ok ? '' : (out.error || 'TS.43 查询失败'));
+  } catch (e) {
+    renderTS43Result(null, e.message);
+  } finally {
+    delete box.dataset.loading;
+    $('runTs43Btn').disabled = false;
+  }
 };
 
 async function quickTestSms(to, text) {
