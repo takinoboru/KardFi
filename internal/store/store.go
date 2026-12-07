@@ -35,12 +35,13 @@ type CardProfile struct {
 	LastSeen   string `json:"last_seen,omitempty"`
 }
 
-// AppSettings stores global KardFi preferences (e.g. webhook forwarding, lpac, STT).
+// AppSettings stores global KardFi preferences (e.g. UI language, webhook forwarding, lpac, STT).
 type AppSettings struct {
+	UILang         string `json:"ui_lang,omitempty"` // "zh-CN", "zh-TW", "en", "ja"
 	WebhookURL     string `json:"webhook_url,omitempty"`
 	LpacPath       string `json:"lpac_path,omitempty"`
 	STTProvider    string `json:"stt_provider,omitempty"`     // "auto", "local", "openai"
-	STTLanguage    string `json:"stt_language,omitempty"`     // "auto", "en", "zh"
+	STTLanguage    string `json:"stt_language,omitempty"`     // "auto", "en", "zh", "ja"
 	STTDisableAuto bool   `json:"stt_disable_auto,omitempty"` // default false => auto-transcribe when available
 	STTWhisperBin  string `json:"stt_whisper_bin,omitempty"`
 	STTModelPath   string `json:"stt_model_path,omitempty"`

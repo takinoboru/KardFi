@@ -42,7 +42,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "PingFang TC", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
     background: var(--bg);
     color: var(--text);
     height: 100vh;
@@ -116,6 +116,13 @@
   button.btn.danger { color: var(--red); }
   button.btn.danger-solid { background: var(--red); border-color: var(--red); color: #fff; }
   button.btn.danger-solid:hover:not(:disabled) { filter: brightness(0.92); }
+  select.lang-select {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    border-radius: 8px; padding: 5px 8px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; outline: none; font-family: inherit;
+  }
+  select.lang-select:hover { background: var(--hover); }
+  select.lang-select:focus { border-color: var(--accent); }
 
   .error-banner {
     background: rgba(255,59,48,0.12); color: var(--red);
@@ -363,24 +370,30 @@
         <span class="version-tag" id="verTag">v0.1.0</span>
       </div>
       <div class="nav-tabs">
-        <button class="nav-tab active" data-tab="inbox">短信收件箱</button>
-        <button class="nav-tab" data-tab="calls" id="callsTabBtn">语音通话</button>
-        <button class="nav-tab" data-tab="wizard">Wi-Fi Calling 激活向导</button>
-        <button class="nav-tab" data-tab="esim">eSIM 切卡与设置</button>
+        <button class="nav-tab active" data-tab="inbox" data-i18n="nav_inbox">短信收件箱</button>
+        <button class="nav-tab" data-tab="calls" id="callsTabBtn" data-i18n="nav_calls">语音通话</button>
+        <button class="nav-tab" data-tab="wizard" data-i18n="nav_wizard">激活向导</button>
+        <button class="nav-tab" data-tab="esim" data-i18n="nav_esim">eSIM 与设置</button>
       </div>
     </div>
 
     <div class="status-group">
       <div class="status-pill">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">初始化中...</span>
+        <span id="statusText" data-i18n="status_init">初始化中...</span>
       </div>
-      <button class="phone-badge" id="phoneBadge" style="display:none" title="点击复制手机号"></button>
-      <button class="btn" id="notifyBtn">通知</button>
-      <button class="btn" id="logsBtn">日志</button>
-      <button class="btn primary" id="connectBtn">连接</button>
-      <button class="btn danger" id="disconnectBtn" style="display:none">断开</button>
-      <button class="btn" id="quitBtn" title="停止后台服务并释放读卡器">退出</button>
+      <button class="phone-badge" id="phoneBadge" style="display:none" data-i18n-title="title_copy_phone" title="点击复制手机号"></button>
+      <select class="lang-select" id="langSelect" data-i18n-aria="lang_aria" aria-label="Language">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
+      <button class="btn" id="notifyBtn" data-i18n="btn_notify">通知</button>
+      <button class="btn" id="logsBtn" data-i18n="btn_logs">日志</button>
+      <button class="btn primary" id="connectBtn" data-i18n="btn_connect">连接</button>
+      <button class="btn danger" id="disconnectBtn" style="display:none" data-i18n="btn_disconnect">断开</button>
+      <button class="btn" id="quitBtn" data-i18n="btn_quit" data-i18n-title="title_quit" title="停止后台服务并释放读卡器">退出</button>
     </div>
   </header>
 
@@ -392,28 +405,28 @@
       <div class="call-info">
         <div class="call-icon" id="callIcon">📞</div>
         <div>
-          <div class="call-peer" id="callPeer">未知号码</div>
+          <div class="call-peer" id="callPeer" data-i18n="unknown_number">未知号码</div>
           <div class="call-sub">
-            <span id="callStateLabel">来电响铃中</span>
+            <span id="callStateLabel" data-i18n="call_state_incoming">来电响铃中</span>
             <span id="callTimerLabel" style="font-family:ui-monospace,monospace;"></span>
             <span id="callCodecBadge" class="badge" style="display:none;"></span>
             <span id="callMeterWrap" style="display:none;">
-              语音电平 <span class="audio-meter-wrap"><span class="audio-meter-fill" id="callAudioLevel"></span></span>
+              <span data-i18n="call_audio_level">语音电平</span> <span class="audio-meter-wrap"><span class="audio-meter-fill" id="callAudioLevel"></span></span>
             </span>
           </div>
         </div>
       </div>
       <div class="call-controls">
-        <button class="btn success" id="answerCallBtn" style="display:none;">接听并播放语音</button>
-        <button class="btn danger-solid" id="rejectCallBtn" style="display:none;">拒接</button>
-        <button class="btn" id="speakerBtn" style="display:none;">开启扬声器</button>
-        <button class="btn" id="micBtn" style="display:none;">开启麦克风</button>
-        <button class="btn" id="dtmfToggleBtn" style="display:none;">拨号盘 (DTMF)</button>
-        <button class="btn danger-solid" id="hangupCallBtn" style="display:none;">挂断</button>
+        <button class="btn success" id="answerCallBtn" style="display:none;" data-i18n="btn_answer">接听并播放语音</button>
+        <button class="btn danger-solid" id="rejectCallBtn" style="display:none;" data-i18n="btn_reject">拒接</button>
+        <button class="btn" id="speakerBtn" style="display:none;" data-i18n="btn_speaker_off">开启扬声器</button>
+        <button class="btn" id="micBtn" style="display:none;" data-i18n="btn_mic_off">开启麦克风</button>
+        <button class="btn" id="dtmfToggleBtn" style="display:none;" data-i18n="btn_dtmf_pad">拨号盘 (DTMF)</button>
+        <button class="btn danger-solid" id="hangupCallBtn" style="display:none;" data-i18n="btn_hangup">挂断</button>
       </div>
     </div>
     <div class="dtmf-pad" id="dtmfPad">
-      <span style="font-size:12px;color:var(--muted);margin-right:4px;">发送按键音:</span>
+      <span style="font-size:12px;color:var(--muted);margin-right:4px;" data-i18n="dtmf_send_label">发送按键音:</span>
       <button class="dtmf-key" data-digit="1">1</button>
       <button class="dtmf-key" data-digit="2">2</button>
       <button class="dtmf-key" data-digit="3">3</button>
@@ -434,20 +447,20 @@
     <aside>
       <div class="card-filter-bar" id="cardFilterBar"></div>
       <div class="sidebar-top">
-        <input class="input" id="searchInput" placeholder="搜索号码或短信内容..." />
-        <button class="btn" id="newMsgBtn">+ 新建</button>
+        <input class="input" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="搜索号码或短信内容..." />
+        <button class="btn" id="newMsgBtn" data-i18n="btn_new_msg">+ 新建</button>
       </div>
       <div class="thread-list" id="threadList"></div>
       <div class="sidebar-footer">
-        <div id="readerFooter">读卡器: <code>-</code></div>
-        <div id="cardMetaFooter">等待读取 SIM 卡...</div>
+        <div id="readerFooter"><span data-i18n="reader_label">读卡器:</span> <code>-</code></div>
+        <div id="cardMetaFooter" data-i18n="waiting_sim">等待读取 SIM 卡...</div>
       </div>
     </aside>
 
     <section class="chat">
       <div class="chat-header">
         <div>
-          <div class="chat-title" id="chatTitle">全部短信</div>
+          <div class="chat-title" id="chatTitle" data-i18n="all_sms">全部短信</div>
           <div class="chat-subtitle" id="chatSubtitle"></div>
         </div>
         <div class="chat-subtitle" id="msgCountLabel"></div>
@@ -455,10 +468,10 @@
       <div class="messages" id="messagesBox"></div>
       <div class="composer">
         <div class="composer-col">
-          <input class="input" id="recipientInput" placeholder="收件人号码（如 85075 或 +44...）" style="display:none" />
-          <textarea class="msg-input" id="msgInput" rows="1" placeholder="输入短信内容（Enter 发送，Shift+Enter 换行）..."></textarea>
+          <input class="input" id="recipientInput" data-i18n-placeholder="recipient_placeholder" placeholder="收件人号码（如 85075 或 +44...）" style="display:none" />
+          <textarea class="msg-input" id="msgInput" rows="1" data-i18n-placeholder="msg_input_placeholder" placeholder="输入短信内容（Enter 发送，Shift+Enter 换行）..."></textarea>
         </div>
-        <button class="btn primary" id="sendBtn" style="height:40px;padding:0 18px;">发送</button>
+        <button class="btn primary" id="sendBtn" style="height:40px;padding:0 18px;" data-i18n="btn_send">发送</button>
       </div>
     </section>
   </div>
@@ -468,42 +481,42 @@
     <div class="page-scroll">
       <div class="page-container">
         <div class="card">
-          <h3>VoWiFi 语音通话（接听语音验证码 & 自动录音）</h3>
-          <p class="desc">当检测到 VoWiFi 来电（如 Telegram / 银行语音验证码呼叫）时，页面顶部会立即弹出绿色来电条。点击「接听并播放语音」即可在电脑扬声器实时收听，且<strong>每次接听的通话都会自动录制为 WAV 音频保存在本地</strong>，没听清验证码可随时在下方反复回放。</p>
-          <div class="diag-box show" id="callReadyBox">等待连接 VoWiFi...</div>
+          <h3 data-i18n="calls_card_title">VoWiFi 语音通话（接听语音验证码与自动录音）</h3>
+          <p class="desc" data-i18n-html="calls_card_desc">当检测到 VoWiFi 来电时，页面顶部会立即弹出绿色来电条。</p>
+          <div class="diag-box show" id="callReadyBox" data-i18n="calls_waiting">等待连接 VoWiFi...</div>
           <div class="form-grid" style="margin-top:14px;">
             <div class="field">
-              <label>主动拨出号码（E.164 国际格式如 +63... 或本地短号）</label>
-              <input class="input" id="dialPeerInput" placeholder="例如 +63... 或客服短号" />
+              <label data-i18n="calls_dial_label">主动拨出号码（E.164 国际格式如 +63... 或本地短号）</label>
+              <input class="input" id="dialPeerInput" data-i18n-placeholder="calls_dial_placeholder" placeholder="例如 +63... 或客服短号" />
             </div>
           </div>
           <div class="row-actions">
-            <button class="btn success" id="dialBtn" disabled>拨号呼叫</button>
-            <button class="btn" id="testSpeakerBtn">测试扬声器并解锁来电铃声</button>
+            <button class="btn success" id="dialBtn" disabled data-i18n="btn_dial">拨号呼叫</button>
+            <button class="btn" id="testSpeakerBtn" data-i18n="btn_test_speaker">测试扬声器并解锁来电铃声</button>
           </div>
         </div>
 
         <div class="card">
-          <h3><span>USSD 交互菜单（USSI · 如 <code>*123#</code> 查余额 / 订套餐）</span><span class="badge" id="ussdStateBadge">未启动</span></h3>
-          <p class="desc">基于 3GPP TS 24.390（USSD over IMS），适用于支持 USSI 的运营商（如 Smart 菲律宾 <code>*123#</code>）。在上方拨号框输入以 <code>#</code> 结尾的 USSD 指令也会自动走这里。</p>
+          <h3><span data-i18n-html="ussd_card_title">USSD 交互菜单（USSI · 如 <code>*123#</code> 查余额 / 订套餐）</span><span class="badge" id="ussdStateBadge" data-i18n="ussd_badge_idle">未启动</span></h3>
+          <p class="desc" data-i18n-html="ussd_card_desc">基于 3GPP TS 24.390（USSD over IMS），适用于支持 USSI 的运营商。</p>
           <div class="row-actions" style="margin-bottom:10px;">
-            <input class="input" id="ussdCodeInput" value="*123#" placeholder="输入 USSD 代码，如 *123# 或 *100#" style="max-width:240px;font-family:ui-monospace,monospace;" />
-            <button class="btn primary" id="ussdSendBtn" disabled>发送 USSD</button>
-            <button class="btn" id="ussdQuickSmartBtn" disabled>🇵🇭 Smart *123# 主菜单</button>
+            <input class="input" id="ussdCodeInput" value="*123#" data-i18n-placeholder="ussd_code_placeholder" placeholder="输入 USSD 代码，如 *123# 或 *100#" style="max-width:240px;font-family:ui-monospace,monospace;" />
+            <button class="btn primary" id="ussdSendBtn" disabled data-i18n="btn_ussd_send">发送 USSD</button>
+            <button class="btn" id="ussdQuickSmartBtn" disabled data-i18n="btn_ussd_quick_smart">🇵🇭 Smart *123# 主菜单</button>
           </div>
           <div class="ussd-screen" id="ussdScreen"></div>
           <div class="ussd-reply-bar" id="ussdReplyBar">
-            <input class="input" id="ussdReplyInput" placeholder="输入回复选项（如 1、2、3）后按回车..." style="max-width:280px;font-family:ui-monospace,monospace;" />
-            <button class="btn primary" id="ussdReplyBtn">回复菜单</button>
-            <button class="btn danger" id="ussdCancelBtn">结束会话</button>
+            <input class="input" id="ussdReplyInput" data-i18n-placeholder="ussd_reply_placeholder" placeholder="输入回复选项（如 1、2、3）后按回车..." style="max-width:280px;font-family:ui-monospace,monospace;" />
+            <button class="btn primary" id="ussdReplyBtn" data-i18n="btn_ussd_reply">回复菜单</button>
+            <button class="btn danger" id="ussdCancelBtn" data-i18n="btn_ussd_cancel">结束会话</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>通话记录与语音录音回放 <span class="badge" id="callsCountBadge">0</span></h3>
-          <p class="desc">录音文件保存在本机 <code>data/calls/</code> 目录（8 kHz PCM WAV），仅存本地不上传。</p>
+          <h3><span data-i18n="calls_history_title">通话记录与语音录音回放</span> <span class="badge" id="callsCountBadge">0</span></h3>
+          <p class="desc" data-i18n-html="calls_history_desc">录音文件保存在本机 <code>data/calls/</code> 目录（8 kHz PCM WAV），仅存本地不上传。</p>
           <div id="callsHistoryList">
-            <div style="color:var(--muted);font-size:13px;">暂无通话记录。保持 VoWiFi 在线即可接收来电并自动录音。</div>
+            <div style="color:var(--muted);font-size:13px;" data-i18n="calls_history_empty">暂无通话记录。保持 VoWiFi 在线即可接收来电并自动录音。</div>
           </div>
         </div>
       </div>
@@ -515,167 +528,168 @@
     <div class="page-scroll">
       <div class="page-container">
         <div class="card">
-          <h3><span class="step-num">1</span> 读卡器与当前 SIM / eSIM 识别</h3>
-          <p class="desc">KardFi 直接调用系统原生 PC/SC 接口（macOS PCSC / Windows winscard / Linux pcsclite），内置 676 份全球运营商配置，插上 USB 读卡器即可自动识别。</p>
+          <h3><span class="step-num">1</span> <span data-i18n="wiz_step1_title">读卡器与当前 SIM / eSIM 识别</span></h3>
+          <p class="desc" data-i18n="wiz_step1_desc">KardFi 直接调用系统原生 PC/SC 接口，内置 676 份全球运营商配置，插上 USB 读卡器即可自动识别。</p>
           <div class="form-grid">
             <div class="field">
-              <label>选择 PC/SC USB 读卡器</label>
+              <label data-i18n="wiz_reader_label">选择 PC/SC USB 读卡器</label>
               <select class="input" id="wizReader"></select>
             </div>
             <div class="field">
-              <label>当前卡片备注名（可选）</label>
-              <input class="input" id="wizAlias" placeholder="例如：VOXI 英国保号卡" />
+              <label data-i18n="wiz_alias_label">当前卡片备注名（可选）</label>
+              <input class="input" id="wizAlias" data-i18n-placeholder="wiz_alias_placeholder" placeholder="例如：VOXI 英国保号卡" />
             </div>
           </div>
-          <div class="diag-box show" id="wizCardInfo">等待连接读卡器获取 SIM 信息...</div>
+          <div class="diag-box show" id="wizCardInfo" data-i18n="wiz_card_waiting">等待连接读卡器获取 SIM 信息...</div>
           <div class="row-actions" style="margin-top:12px;">
-            <button class="btn" id="refreshReadersBtn">刷新读卡器列表</button>
-            <button class="btn primary" id="wizConnectBtn">连接并读取 SIM 卡</button>
-            <button class="btn danger" id="wizDisconnectBtn">断开并释放读卡器</button>
+            <button class="btn" id="refreshReadersBtn" data-i18n="btn_refresh_readers">刷新读卡器列表</button>
+            <button class="btn primary" id="wizConnectBtn" data-i18n="btn_wiz_connect">连接并读取 SIM 卡</button>
+            <button class="btn danger" id="wizDisconnectBtn" data-i18n="btn_wiz_disconnect">断开并释放读卡器</button>
           </div>
         </div>
 
         <div class="card">
-          <h3><span class="step-num">2</span> 网络出口与 ePDG 连通性一键体检</h3>
-          <p class="desc">激活海外运营商 Wi-Fi Calling 需要目标国家 IP 且支持 UDP 500/4500（IKEv2/IPsec）。你可以直接用系统 TUN 代理（如 Clash/Sing-box TUN），也可以给当前卡单独配置 SOCKS5 代理。</p>
+          <h3><span class="step-num">2</span> <span data-i18n="wiz_step2_title">网络出口与 ePDG 连通性一键体检</span></h3>
+          <p class="desc" data-i18n="wiz_step2_desc">激活海外运营商 Wi-Fi Calling 需要目标国家 IP 且支持 UDP 500/4500（IKEv2/IPsec）。</p>
           <div class="form-grid">
             <div class="field">
-              <label>单卡独立 SOCKS5 代理（留空则走系统网络/TUN）</label>
-              <input class="input" id="wizProxy" placeholder="例如 127.0.0.1:7897" />
+              <label data-i18n="wiz_proxy_label">单卡独立 SOCKS5 代理（留空则走系统网络/TUN）</label>
+              <input class="input" id="wizProxy" data-i18n-placeholder="wiz_proxy_placeholder" placeholder="例如 127.0.0.1:7897" />
             </div>
             <div class="field">
-              <label>自定义 ePDG 地址（留空自动按 MCC/MNC 推导）</label>
-              <input class="input" id="wizEpDG" placeholder="例如 epdg.epc.mnc015.mcc234.pub.3gppnetwork.org" />
+              <label data-i18n="wiz_epdg_label">自定义 ePDG 地址（留空自动按 MCC/MNC 推导）</label>
+              <input class="input" id="wizEpDG" data-i18n-placeholder="wiz_epdg_placeholder" placeholder="例如 epdg.epc.mnc015.mcc234.pub.3gppnetwork.org" />
             </div>
             <div class="field">
-              <label>自定义 15 位 IMEI（留空自动生成）</label>
-              <input class="input" id="wizImei" placeholder="可选，留空自动生成" />
+              <label data-i18n="wiz_imei_label">自定义 15 位 IMEI（留空自动生成）</label>
+              <input class="input" id="wizImei" data-i18n-placeholder="wiz_imei_placeholder" placeholder="可选，留空自动生成" />
             </div>
           </div>
           <div class="row-actions">
-            <button class="btn" id="runDiagBtn">一键体检（IP / UDP / ePDG DNS）</button>
-            <button class="btn primary" id="saveCardPrefsBtn">保存该卡配置并重新连接</button>
+            <button class="btn" id="runDiagBtn" data-i18n="btn_run_diag">一键体检（IP / UDP / ePDG DNS）</button>
+            <button class="btn primary" id="saveCardPrefsBtn" data-i18n="btn_save_card_prefs">保存该卡配置并重新连接</button>
           </div>
           <div class="diag-box" id="diagResult"></div>
         </div>
 
         <div class="card">
-          <h3><span class="step-num">3</span> GSMA TS.43 Entitlement / E911 紧急地址激活（美卡 T-Mobile / AT&amp;T 等适用）</h3>
-          <p class="desc">部分运营商（如美国 T-Mobile / Tello / Ultra Mobile / AT&amp;T 等）首次启用 Wi-Fi Calling 需通过 GSMA TS.43 进行 SIM 卡 EAP-AKA 鉴权并登记 E911 紧急地址。KardFi 会自动匹配当前运营商内置的 Entitlement 地址，支持一键检测激活状态并在需要时拉起运营商官方 E911 WebSheet 页面。</p>
-          <div class="diag-box show" id="ts43MetaBox">等待读取 SIM 卡匹配运营商 Entitlement 信息...</div>
+          <h3><span class="step-num">3</span> <span data-i18n="wiz_step3_title">GSMA TS.43 授权与 E911 紧急地址激活（美卡 T-Mobile / AT&amp;T 等适用）</span></h3>
+          <p class="desc" data-i18n="wiz_step3_desc">部分运营商首次启用 Wi-Fi Calling 需通过 GSMA TS.43 进行 SIM 卡 EAP-AKA 鉴权并登记 E911 紧急地址。</p>
+          <div class="diag-box show" id="ts43MetaBox" data-i18n="ts43_meta_waiting">等待读取 SIM 卡匹配运营商授权信息...</div>
           <div class="form-grid" style="margin-top:12px;">
             <div class="field">
-              <label>TS.43 Entitlement 服务器地址（自动匹配，支持手动覆盖）</label>
-              <input class="input" id="wizEntitlementUrl" placeholder="例如 https://eas3.msg.t-mobile.com 或 https://sentitlement2.mobile.att.net" />
+              <label data-i18n="ts43_url_label">TS.43 授权服务器地址（自动匹配，支持手动覆盖）</label>
+              <input class="input" id="wizEntitlementUrl" data-i18n-placeholder="ts43_url_placeholder" placeholder="例如 https://eas3.msg.t-mobile.com 或 https://sentitlement2.mobile.att.net" />
             </div>
           </div>
           <div class="row-actions">
-            <button class="btn primary" id="runTs43Btn">检测 TS.43 激活与 E911 状态</button>
-            <a class="btn success" id="openWebsheetBtn" href="/api/entitlement/websheet" target="_blank" rel="noopener" style="display:none;text-decoration:none;">🌐 打开运营商 E911 WebSheet 登记页</a>
+            <button class="btn primary" id="runTs43Btn" data-i18n="btn_run_ts43">检测 TS.43 激活与 E911 状态</button>
+            <a class="btn success" id="openWebsheetBtn" href="/api/entitlement/websheet" target="_blank" rel="noopener" style="display:none;text-decoration:none;" data-i18n="btn_open_websheet">🌐 打开运营商 E911 登记页</a>
           </div>
           <div class="diag-box" id="ts43Result"></div>
         </div>
 
         <div class="card">
-          <h3><span class="step-num">4</span> Wi-Fi Calling 激活验证与快捷测试短信</h3>
-          <p class="desc">当顶部状态显示绿色“VoWiFi 已连接”且识别出手机号后，说明 IMS 已注册成功。可通过下面官方短号验证双向短信（英国 85075 由 Ofcom 规定免费）。</p>
+          <h3><span class="step-num">4</span> <span data-i18n="wiz_step4_title">Wi-Fi Calling 激活验证与快捷测试短信</span></h3>
+          <p class="desc" data-i18n="wiz_step4_desc">当顶部状态显示绿色「VoWiFi 已连接」且识别出手机号后，说明 IMS 已注册成功。</p>
           <div class="row-actions">
-            <button class="btn" onclick="quickTestSms('85075', 'INFO')">🇬🇧 英国免费查询（发 INFO 到 85075）</button>
-            <button class="btn" onclick="quickTestSms('97888', 'CALLING')">🇬🇧 Vodafone/VOXI 开通指令（发 CALLING 到 97888）</button>
+            <button class="btn" onclick="quickTestSms('85075', 'INFO')" data-i18n="btn_test_uk_info">🇬🇧 英国免费查询（发 INFO 到 85075）</button>
+            <button class="btn" onclick="quickTestSms('97888', 'CALLING')" data-i18n="btn_test_uk_voxi">🇬🇧 Vodafone / VOXI 开通指令（发 CALLING 到 97888）</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TAB 3: ESIM MANAGER & GLOBAL SETTINGS -->
+  <!-- TAB 4: ESIM MANAGER & GLOBAL SETTINGS -->
   <div class="view" id="view-esim">
     <div class="page-scroll">
       <div class="page-container">
         <div class="card">
-          <h3>小白卡 eSIM Profile 切换与写卡（基于 lpac）</h3>
-          <p class="desc" id="lpacStatusDesc">检测本机 lpac 中...</p>
+          <h3 data-i18n="esim_card_title">可写 eSIM 卡 Profile 切换与写卡（基于 lpac）</h3>
+          <p class="desc" id="lpacStatusDesc" data-i18n="esim_checking">检测本机 lpac 中...</p>
           <div class="row-actions">
-            <button class="btn primary" id="loadEsimBtn">读取小白卡中的 eSIM 列表（自动释放 VoWiFi）</button>
+            <button class="btn primary" id="loadEsimBtn" data-i18n="btn_load_esim">读取卡片中的 eSIM 列表（自动释放 VoWiFi）</button>
           </div>
           <div id="esimList"></div>
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
             <div class="field" style="margin-bottom:10px;">
-              <label>下载写入新 eSIM（LPA 激活码）</label>
+              <label data-i18n="esim_download_label">下载写入新 eSIM（LPA 激活码）</label>
               <input class="input" id="lpaCodeInput" placeholder="LPA:1$smdp.example.com$MATCHING-ID" />
             </div>
-            <button class="btn" id="downloadEsimBtn">写入新 eSIM 到小白卡</button>
+            <button class="btn" id="downloadEsimBtn" data-i18n="btn_esim_download">写入新 eSIM 到卡片</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>全局设置（短信推送转发 & lpac 路径）</h3>
-          <p class="desc">配置 Webhook URL 后，每当收到新短信或来电会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
+          <h3 data-i18n="settings_card_title">全局设置（消息推送转发与 lpac 路径）</h3>
+          <p class="desc" data-i18n="settings_card_desc">配置 Webhook URL 后，每当收到新短信或来电会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
           <div class="form-grid">
             <div class="field">
-              <label>新短信 / 来电 Webhook URL（POST JSON，留空关闭）</label>
+              <label data-i18n="set_webhook_label">新短信 / 来电 Webhook URL（POST JSON，留空关闭）</label>
               <input class="input" id="setWebhook" placeholder="https://your-bot.example.com/sms-hook" />
             </div>
             <div class="field">
-              <label>自定义 lpac 可执行文件路径（留空自动查找）</label>
-              <input class="input" id="setLpacPath" placeholder="/opt/homebrew/bin/lpac 或 C:\tools\lpac.exe" />
+              <label data-i18n="set_lpac_label">自定义 lpac 可执行文件路径（留空自动查找）</label>
+              <input class="input" id="setLpacPath" data-i18n-placeholder="set_lpac_placeholder" placeholder="/opt/homebrew/bin/lpac 或 C:\tools\lpac.exe" />
             </div>
           </div>
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-            <h3 style="margin-bottom:6px;">语音识别转文字（STT）设置</h3>
-            <p class="desc" id="sttStatusDesc">检测语音识别引擎中...</p>
+            <h3 style="margin-bottom:6px;" data-i18n="stt_section_title">语音识别转文字（STT）设置</h3>
+            <p class="desc" id="sttStatusDesc" data-i18n="stt_checking">检测语音识别引擎中...</p>
             <div class="form-grid">
               <div class="field">
-                <label>识别引擎模式</label>
+                <label data-i18n="set_stt_provider_label">识别引擎模式</label>
                 <select class="input" id="setSttProvider">
-                  <option value="auto">自动（优先本地离线 whisper.cpp，其次 API）</option>
-                  <option value="local">仅本地离线（whisper-cli / whisper）</option>
-                  <option value="openai">OpenAI 兼容 API（Groq / 硅基流动 / OpenAI）</option>
+                  <option value="auto" data-i18n="opt_stt_auto">自动（优先本地离线 whisper.cpp，其次 API）</option>
+                  <option value="local" data-i18n="opt_stt_local">仅本地离线（whisper-cli / whisper）</option>
+                  <option value="openai" data-i18n="opt_stt_openai">OpenAI 兼容 API（Groq / 硅基流动 / OpenAI）</option>
                 </select>
               </div>
               <div class="field">
-                <label>识别语言</label>
+                <label data-i18n="set_stt_lang_label">识别语言</label>
                 <select class="input" id="setSttLanguage">
-                  <option value="auto">自动检测（中/英混合）</option>
-                  <option value="en">英语（推荐：海外运营商与 Telegram 语音码）</option>
-                  <option value="zh">中文</option>
+                  <option value="auto" data-i18n="opt_stt_lang_auto">自动检测（多语言）</option>
+                  <option value="en" data-i18n="opt_stt_lang_en">英语（推荐：海外运营商与语音验证码）</option>
+                  <option value="zh" data-i18n="opt_stt_lang_zh">中文</option>
+                  <option value="ja" data-i18n="opt_stt_lang_ja">日语</option>
                 </select>
               </div>
               <div class="field">
-                <label>自动转文字</label>
+                <label data-i18n="set_stt_auto_label">自动转文字</label>
                 <select class="input" id="setSttAuto">
-                  <option value="true">开启（通话结束有录音即自动识别）</option>
-                  <option value="false">关闭（仅手动点击「语音转文字」）</option>
+                  <option value="true" data-i18n="opt_stt_auto_on">开启（通话结束有录音即自动识别）</option>
+                  <option value="false" data-i18n="opt_stt_auto_off">关闭（仅手动点击「语音转文字」）</option>
                 </select>
               </div>
             </div>
             <div class="form-grid">
               <div class="field">
-                <label>OpenAI 兼容 API 地址（选填）</label>
-                <input class="input" id="setSttApiBase" placeholder="https://api.groq.com/openai/v1 或 https://api.siliconflow.cn/v1" />
+                <label data-i18n="set_stt_api_base_label">OpenAI 兼容 API 地址（选填）</label>
+                <input class="input" id="setSttApiBase" data-i18n-placeholder="set_stt_api_base_ph" placeholder="https://api.groq.com/openai/v1 或 https://api.siliconflow.cn/v1" />
               </div>
               <div class="field">
-                <label>API Key（选填）</label>
-                <input class="input" id="setSttApiKey" type="password" placeholder="gsk_... 或 sk-..." />
+                <label data-i18n="set_stt_api_key_label">API Key（选填）</label>
+                <input class="input" id="setSttApiKey" type="password" data-i18n-placeholder="set_stt_api_key_ph" placeholder="gsk_... 或 sk-..." />
               </div>
               <div class="field">
-                <label>API 模型名（留空自动匹配）</label>
+                <label data-i18n="set_stt_api_model_label">API 模型名（留空自动匹配）</label>
                 <input class="input" id="setSttApiModel" placeholder="whisper-large-v3-turbo / whisper-1" />
               </div>
             </div>
             <div class="form-grid">
               <div class="field">
-                <label>自定义本地 whisper-cli 路径（留空自动查找）</label>
+                <label data-i18n="set_stt_bin_label">自定义本地 whisper-cli 路径（留空自动查找）</label>
                 <input class="input" id="setSttWhisperBin" placeholder="/opt/homebrew/bin/whisper-cli" />
               </div>
               <div class="field">
-                <label>自定义本地 ggml 模型路径（留空自动查找 data/models/）</label>
+                <label data-i18n="set_stt_model_label">自定义本地 ggml 模型路径（留空自动查找 data/models/）</label>
                 <input class="input" id="setSttModelPath" placeholder="./data/models/ggml-base.bin" />
               </div>
             </div>
           </div>
           <div class="row-actions" style="margin-top:6px;">
-            <button class="btn primary" id="saveSettingsBtn">保存全部设置</button>
+            <button class="btn primary" id="saveSettingsBtn" data-i18n="btn_save_settings">保存全部设置</button>
           </div>
         </div>
       </div>
@@ -685,7 +699,10 @@
   <div class="logs-drawer" id="logsDrawer"></div>
   <div class="toast" id="toast"></div>
 
+<script src="/i18n.js"></script>
 <script>
+const t = (key, vars) => window.I18N.t(key, vars);
+
 const app = {
   data: null,
   tab: 'inbox',
@@ -702,6 +719,10 @@ const app = {
   callActiveSince: 0,
   ussdSessionId: '',
   ussdActive: false,
+  lastDiagResult: null,
+  lastEsimProfiles: null,
+  lastUssdState: null,
+  langSyncedFromServer: false,
 };
 
 // Web Audio 8 kHz PCM live speaker + ringtone + optional mic uplink
@@ -780,7 +801,7 @@ async function startSpeakerStream() {
   updateAudioButtons();
   try {
     const resp = await fetch('/api/call/audio', { signal: callAudio.abortCtrl.signal });
-    if (!resp.ok || !resp.body) throw new Error('音频流连接失败');
+    if (!resp.ok || !resp.body) throw new Error(t('err_audio_stream'));
     const reader = resp.body.getReader();
     let carry = null;
     while (callAudio.streaming) {
@@ -858,7 +879,7 @@ function stopSpeakerStream() {
 async function startMicUplink() {
   if (callAudio.micActive) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast('当前浏览器不支持麦克风采集');
+    showToast(t('toast_mic_unsupported'));
     return;
   }
   try {
@@ -901,9 +922,9 @@ async function startMicUplink() {
     callAudio.micNode = { source, proc, silentOut };
     callAudio.micActive = true;
     updateAudioButtons();
-    showToast('麦克风已开启');
+    showToast(t('toast_mic_on'));
   } catch (e) {
-    showToast('无法开启麦克风: ' + (e.message || e));
+    showToast(t('toast_mic_err', { err: e.message || e }));
   }
 }
 
@@ -925,12 +946,12 @@ function stopMicUplink() {
 function updateAudioButtons() {
   const spk = $('speakerBtn');
   if (spk) {
-    spk.textContent = callAudio.streaming ? '🔊 扬声器已开' : '🔇 开启扬声器';
+    spk.textContent = callAudio.streaming ? t('btn_speaker_on') : t('btn_speaker_off');
     spk.className = callAudio.streaming ? 'btn primary' : 'btn';
   }
   const mic = $('micBtn');
   if (mic) {
-    mic.textContent = callAudio.micActive ? '🎙️ 麦克风已开' : '🎙️ 开启麦克风';
+    mic.textContent = callAudio.micActive ? t('btn_mic_on') : t('btn_mic_off');
     mic.className = callAudio.micActive ? 'btn primary' : 'btn';
   }
 }
@@ -951,7 +972,7 @@ async function copyText(text, label) {
     ta.value = text; document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); ta.remove();
   }
-  showToast(label || `已复制: ${text}`);
+  showToast(label || t('toast_copied', { text }));
 }
 
 function escapeHtml(s) {
@@ -972,11 +993,11 @@ function formatTime(iso) {
 
 function extractOtp(text) {
   if (!text) return null;
-  let m = text.match(/(?:OTP|code|passcode|pin|验证码)[^'":\n]{0,30}['"`]([A-Za-z0-9]{4,8})['"`]/i);
+  let m = text.match(/(?:OTP|code|passcode|pin|验证码|驗證碼|認証コード|確認コード)[^'":\n]{0,30}['"`]([A-Za-z0-9]{4,8})['"`]/i);
   if (m) return m[1];
-  m = text.match(/(?:OTP|code|passcode|verification|验证码|校验码)[\s:：为是]{1,6}(\d{4,8})\b/i);
+  m = text.match(/(?:OTP|code|passcode|verification|验证码|校验码|驗證碼|認證碼|認証コード|確認コード|ワンタイム)[\s:：为是为は]{1,6}(\d{4,8})\b/i);
   if (m) return m[1];
-  if (/code|otp|verify|login|sign in|验证|登录/i.test(text)) {
+  if (/code|otp|verify|login|sign in|验证|登录|驗證|登入|認証|確認/i.test(text)) {
     m = text.match(/\b(\d{4,8})\b/);
     if (m) return m[1];
   }
@@ -995,7 +1016,7 @@ document.querySelectorAll('.nav-tab').forEach((btn) => {
 function renderStatus() {
   const d = app.data;
   if (!d) return;
-  $('verTag').textContent = `v${d.version || '0.1.0'} · ${d.os || ''}`;
+  $('verTag').textContent = `v${d.version || '0.4.1'} · ${d.os || ''}`;
   const st = d.status || {};
   const phase = st.phase || 'idle';
   const registered = !!st.registered;
@@ -1007,44 +1028,51 @@ function renderStatus() {
   dot.className = 'dot';
   if (registered && msgReady) {
     dot.classList.add('ready');
-    text.textContent = `VoWiFi 已连接 · ${st.carrier || 'IMS'}`;
+    text.textContent = t('status_connected', { carrier: st.carrier || 'IMS' });
   } else if (d.connecting || ['sim','ike','ims'].includes(phase)) {
     dot.classList.add('connecting');
-    text.textContent = {sim:'读取 SIM 卡...', ike:'建立 ePDG 隧道...', ims:'IMS 注册中...'}[phase] || '连接中...';
+    text.textContent = {
+      sim: t('status_sim'),
+      ike: t('status_ike'),
+      ims: t('status_ims'),
+    }[phase] || t('status_connecting');
   } else if (phase === 'failed' || d.last_error) {
     dot.classList.add('error');
-    text.textContent = '连接失败';
+    text.textContent = t('status_failed');
   } else {
-    text.textContent = '未连接（读卡器已释放）';
+    text.textContent = t('status_disconnected');
   }
 
   const badge = $('phoneBadge');
   if (msisdn) {
     badge.style.display = 'inline-block';
     badge.textContent = msisdn;
-    badge.onclick = () => copyText(msisdn, `已复制手机号: ${msisdn}`);
+    badge.onclick = () => copyText(msisdn, t('toast_copied_phone', { phone: msisdn }));
   } else {
     badge.style.display = 'none';
   }
 
   const isActive = registered || d.connecting || ['sim','ike','ims'].includes(phase);
-  $('connectBtn').textContent = isActive ? '重连' : '连接';
+  $('connectBtn').textContent = isActive ? t('btn_reconnect') : t('btn_connect');
   $('disconnectBtn').style.display = isActive ? 'inline-block' : 'none';
   $('sendBtn').disabled = !(registered && msgReady);
+  $('notifyBtn').textContent = app.notifyEnabled ? t('btn_notify_on') : t('btn_notify');
 
   const errBanner = $('errorBanner');
   const errMsg = st.error || d.last_error || '';
   if (errMsg && !registered) {
-    errBanner.textContent = `错误：${errMsg}`;
+    errBanner.textContent = t('error_prefix', { msg: errMsg });
     errBanner.classList.add('show');
   } else {
     errBanner.classList.remove('show');
   }
 
-  $('readerFooter').innerHTML = `读卡器: <code>${escapeHtml(d.active_reader || (d.readers && d.readers[0]) || '未检测到')}</code>`;
+  $('readerFooter').innerHTML = `${escapeHtml(t('reader_label'))} <code>${escapeHtml(d.active_reader || (d.readers && d.readers[0]) || t('reader_not_detected'))}</code>`;
   const c = d.card || {};
   if (c.iccid || c.imsi) {
     $('cardMetaFooter').innerHTML = `ICCID: <code>${escapeHtml(c.iccid || '-')}</code><br>PLMN: <code>${escapeHtml((c.mcc||'') + '-' + (c.mnc||''))}</code> · SMSC: <code>${escapeHtml(c.smsc || '-')}</code>`;
+  } else {
+    $('cardMetaFooter').textContent = t('waiting_sim');
   }
 }
 
@@ -1054,7 +1082,7 @@ function renderCardFilterBar() {
   bar.innerHTML = '';
   const allBtn = document.createElement('button');
   allBtn.className = 'chip' + (app.selectedICCID === '__ALL__' ? ' active' : '');
-  allBtn.textContent = `全部卡片 (${cards.length})`;
+  allBtn.textContent = t('all_cards', { count: cards.length });
   allBtn.onclick = () => { app.selectedICCID = '__ALL__'; app.selectedPeer = '__ALL__'; renderInbox(); };
   bar.appendChild(allBtn);
 
@@ -1088,7 +1116,7 @@ function renderInbox() {
   // Threads
   const byPeer = new Map();
   for (const m of msgs) {
-    const p = m.peer || '未知';
+    const p = m.peer || t('unknown_sender');
     if (!byPeer.has(p)) byPeer.set(p, []);
     byPeer.get(p).push(m);
   }
@@ -1103,10 +1131,10 @@ function renderInbox() {
   allItem.className = 'thread-item' + (!app.composingNew && app.selectedPeer === '__ALL__' ? ' active' : '');
   allItem.innerHTML = `
     <div class="thread-head">
-      <div class="thread-peer">全部短信 (${msgs.length})</div>
+      <div class="thread-peer">${escapeHtml(t('all_sms_count', { count: msgs.length }))}</div>
       <div class="thread-time">${allLast ? formatTime(allLast.at) : ''}</div>
     </div>
-    <div class="thread-preview">${allLast ? escapeHtml(`${allLast.peer}: ${allLast.content}`) : '暂无短信'}</div>`;
+    <div class="thread-preview">${allLast ? escapeHtml(`${allLast.peer}: ${allLast.content}`) : escapeHtml(t('no_sms_yet'))}</div>`;
   allItem.onclick = () => { app.composingNew = false; app.selectedPeer = '__ALL__'; renderInbox(); };
   list.appendChild(allItem);
 
@@ -1127,28 +1155,28 @@ function renderInbox() {
   // Messages
   let shown = msgs;
   if (app.composingNew) {
-    $('chatTitle').textContent = '发送新短信';
-    $('chatSubtitle').textContent = '输入收件人号码（例如 85075 或 +44...）';
+    $('chatTitle').textContent = t('compose_title');
+    $('chatSubtitle').textContent = t('compose_subtitle');
     $('recipientInput').style.display = 'block';
     shown = [];
   } else if (app.selectedPeer === '__ALL__') {
-    $('chatTitle').textContent = '全部短信';
-    $('chatSubtitle').textContent = '支持按卡片筛选与关键词搜索';
+    $('chatTitle').textContent = t('all_sms');
+    $('chatSubtitle').textContent = t('all_sms_subtitle');
     $('recipientInput').style.display = 'block';
   } else {
     $('chatTitle').textContent = app.selectedPeer;
-    $('chatSubtitle').textContent = '会话记录';
+    $('chatSubtitle').textContent = t('thread_subtitle');
     $('recipientInput').style.display = 'none';
-    shown = msgs.filter((m) => (m.peer || '未知') === app.selectedPeer);
+    shown = msgs.filter((m) => (m.peer || t('unknown_sender')) === app.selectedPeer);
   }
 
-  $('msgCountLabel').textContent = app.composingNew ? '' : `共 ${shown.length} 条`;
+  $('msgCountLabel').textContent = app.composingNew ? '' : t('msg_count', { count: shown.length });
   const box = $('messagesBox');
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.innerHTML = '';
 
   if (shown.length === 0) {
-    box.innerHTML = `<div class="empty-state">${app.composingNew ? '在下方填写收件人和内容即可发送短信。' : '暂无短信记录。<br>保持 VoWiFi 在线时，新短信会自动实时弹出。'}</div>`;
+    box.innerHTML = `<div class="empty-state">${app.composingNew ? t('empty_compose') : t('empty_inbox')}</div>`;
     return;
   }
 
@@ -1156,10 +1184,10 @@ function renderInbox() {
     const dir = m.direction === 'outbound' ? 'outbound' : 'inbound';
     const row = document.createElement('div');
     row.className = `msg-row ${dir}`;
-    const parts = m.parts_total > 1 ? ` · 长短信 ${m.parts_received}/${m.parts_total}` : '';
+    const parts = m.parts_total > 1 ? t('long_sms_parts', { recv: m.parts_received, total: m.parts_total }) : '';
     const meta = document.createElement('div');
     meta.className = 'msg-meta';
-    meta.textContent = `${dir === 'outbound' ? '发往 ' + m.peer : m.peer} · ${formatTime(m.at)}${parts}`;
+    meta.textContent = `${dir === 'outbound' ? t('sent_to', { peer: m.peer }) : m.peer} · ${formatTime(m.at)}${parts}`;
     row.appendChild(meta);
 
     const bubble = document.createElement('div');
@@ -1173,14 +1201,14 @@ function renderInbox() {
     if (otp) {
       const btn = document.createElement('button');
       btn.className = 'otp-btn';
-      btn.textContent = `复制验证码: ${otp}`;
-      btn.onclick = () => copyText(otp, `已复制验证码: ${otp}`);
+      btn.textContent = t('btn_copy_otp', { otp });
+      btn.onclick = () => copyText(otp, t('toast_copied_otp', { otp }));
       actions.appendChild(btn);
     }
     const copyAll = document.createElement('button');
     copyAll.className = 'copy-small';
-    copyAll.textContent = '复制全文';
-    copyAll.onclick = () => copyText(m.content, '已复制短信内容');
+    copyAll.textContent = t('btn_copy_full');
+    copyAll.onclick = () => copyText(m.content, t('toast_copied_sms'));
     actions.appendChild(copyAll);
     row.appendChild(actions);
     box.appendChild(row);
@@ -1196,7 +1224,7 @@ function renderWizardAndSettings() {
   const readers = d.readers || [];
   sel.innerHTML = readers.length
     ? readers.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('')
-    : '<option value="">未检测到 USB 读卡器</option>';
+    : `<option value="">${escapeHtml(t('wiz_no_reader'))}</option>`;
   if (prevVal && readers.includes(prevVal)) sel.value = prevVal;
   else if (d.active_reader && readers.includes(d.active_reader)) sel.value = d.active_reader;
 
@@ -1207,26 +1235,28 @@ function renderWizardAndSettings() {
     const iccid = rawCard.iccid || activeCard?.iccid || '-';
     const imsi = rawCard.imsi || activeCard?.imsi || '-';
     const plmn = `${rawCard.mcc || activeCard?.mcc || '-'}-${rawCard.mnc || activeCard?.mnc || '-'}`;
-    const carrier = st.carrier || activeCard?.carrier || '自动匹配中';
+    const carrier = st.carrier || activeCard?.carrier || t('wiz_matching');
     const epdg = st.epdg || activeCard?.epdg || '-';
-    const msisdn = st.msisdn || activeCard?.msisdn || '注册成功后获取';
+    const msisdn = st.msisdn || activeCard?.msisdn || t('wiz_after_reg');
     $('wizCardInfo').innerHTML = `
       <div class="diag-kv">
         <div class="diag-k">ICCID</div><div class="diag-v">${escapeHtml(iccid)}</div>
         <div class="diag-k">IMSI / PLMN</div><div class="diag-v">${escapeHtml(imsi)} (${escapeHtml(plmn)})</div>
-        <div class="diag-k">匹配运营商</div><div class="diag-v">${escapeHtml(carrier)}</div>
-        <div class="diag-k">ePDG 网关</div><div class="diag-v">${escapeHtml(epdg)}</div>
-        <div class="diag-k">手机号码</div><div class="diag-v">${escapeHtml(msisdn)}</div>
+        <div class="diag-k">${escapeHtml(t('wiz_k_carrier'))}</div><div class="diag-v">${escapeHtml(carrier)}</div>
+        <div class="diag-k">${escapeHtml(t('wiz_k_epdg'))}</div><div class="diag-v">${escapeHtml(epdg)}</div>
+        <div class="diag-k">${escapeHtml(t('wiz_k_phone'))}</div><div class="diag-v">${escapeHtml(msisdn)}</div>
       </div>`;
     if (activeCard && !$('wizAlias').dataset.dirty) $('wizAlias').value = activeCard.alias || '';
     if (activeCard && !$('wizProxy').dataset.dirty) $('wizProxy').value = activeCard.proxy || '';
     if (activeCard && !$('wizEpDG').dataset.dirty) $('wizEpDG').value = activeCard.custom_epdg || '';
     if (activeCard && !$('wizImei').dataset.dirty) $('wizImei').value = activeCard.imei || '';
+  } else {
+    $('wizCardInfo').textContent = t('wiz_card_waiting');
   }
 
   $('lpacStatusDesc').innerHTML = d.lpac_available
-    ? `已检测到 <code>${escapeHtml(d.lpac_bin)}</code>，可直接在下方管理小白卡内的多个 eSIM Profile。`
-    : '本机未检测到 <code>lpac</code> 可执行文件（安装 EasyLPAC 或把 lpac 放到系统 PATH / 下方设置路径后即可启用切卡和写卡功能；不影响当前卡片的 VoWiFi 短信收发）。';
+    ? t('esim_lpac_ok', { bin: escapeHtml(d.lpac_bin) })
+    : t('esim_lpac_missing');
 
   const sets = d.settings || {};
   const entMeta = d.entitlement_meta || {};
@@ -1234,21 +1264,28 @@ function renderWizardAndSettings() {
   if (entMeta.carrier_id) {
     $('ts43MetaBox').innerHTML = `
       <div class="diag-kv">
-        <div class="diag-k">当前运营商配置</div><div class="diag-v">${escapeHtml(entMeta.carrier_name || entMeta.carrier_id)} (<code>${escapeHtml(entMeta.carrier_id)}</code>)</div>
-        <div class="diag-k">免 Entitlement 直连</div><div class="diag-v">${entMeta.wifi_calling_without_entitlement ? '✅ 是（无需额外 E911 WebSheet 激活，可直接连 VoWiFi）' : '⚠️ 视运营商要求而定（美卡等通常需完成 E911 登记）'}</div>
-        <div class="diag-k">内置 TS.43 地址</div><div class="diag-v">${escapeHtml(entMeta.entitlement_url || '该运营商配置未提供默认 TS.43 地址')}</div>
+        <div class="diag-k">${escapeHtml(t('ts43_meta_k_carrier'))}</div><div class="diag-v">${escapeHtml(entMeta.carrier_name || entMeta.carrier_id)} (<code>${escapeHtml(entMeta.carrier_id)}</code>)</div>
+        <div class="diag-k">${escapeHtml(t('ts43_meta_k_direct'))}</div><div class="diag-v">${escapeHtml(entMeta.wifi_calling_without_entitlement ? t('ts43_meta_direct_yes') : t('ts43_meta_direct_no'))}</div>
+        <div class="diag-k">${escapeHtml(t('ts43_meta_k_url'))}</div><div class="diag-v">${escapeHtml(entMeta.entitlement_url || t('ts43_meta_no_url'))}</div>
       </div>`;
     if (!$('wizEntitlementUrl').dataset.dirty && entMeta.entitlement_url) {
       $('wizEntitlementUrl').value = entMeta.entitlement_url;
     }
+  } else {
+    $('ts43MetaBox').textContent = t('ts43_meta_waiting');
   }
   if (entLast && !$('ts43Result').dataset.loading) {
     renderTS43Result(entLast, '');
   }
   const stt = d.stt_status || {};
-  $('sttStatusDesc').innerHTML = stt.available
-    ? `✅ 语音识别已就绪：当前生效引擎为 <code>${escapeHtml(stt.effective_engine === 'local' ? (stt.local_bin + (stt.local_model ? ' + ' + stt.local_model : '')) : 'OpenAI 兼容 API')}</code>。`
-    : `⚠️ ${escapeHtml(stt.hint || '未检测到语音识别引擎')}。`;
+  if (stt.available) {
+    const detail = stt.local_bin + (stt.local_model ? ' + ' + stt.local_model : '');
+    $('sttStatusDesc').innerHTML = stt.effective_engine === 'local'
+      ? t('stt_ready_local', { detail: escapeHtml(detail) })
+      : t('stt_ready_api');
+  } else {
+    $('sttStatusDesc').innerHTML = escapeHtml(t('stt_not_ready', { hint: window.I18N.sttHint(stt) }));
+  }
   if (!$('setWebhook').dataset.dirty) $('setWebhook').value = sets.webhook_url || '';
   if (!$('setLpacPath').dataset.dirty) $('setLpacPath').value = sets.lpac_path || '';
   if (!$('setSttProvider').dataset.dirty) $('setSttProvider').value = sets.stt_provider || 'auto';
@@ -1305,11 +1342,11 @@ function renderCalls() {
   const tabBtn = $('callsTabBtn');
   const callsList = d.calls || [];
   if (callState === 'incoming') {
-    tabBtn.textContent = '📞 来电中!';
+    tabBtn.textContent = t('nav_calls_incoming');
   } else if (isLive) {
-    tabBtn.textContent = '📞 通话中';
+    tabBtn.textContent = t('nav_calls_active');
   } else {
-    tabBtn.textContent = callsList.length ? `语音通话 (${callsList.length})` : '语音通话';
+    tabBtn.textContent = callsList.length ? t('nav_calls_count', { count: callsList.length }) : t('nav_calls');
   }
 
   // Handle state transitions
@@ -1318,16 +1355,17 @@ function renderCalls() {
     app.lastCallState = callState;
     if (callState === 'incoming') {
       startRingtone();
-      document.title = `📞 来电: ${call.peer || '未知号码'} — KardFi`;
-      showToast(`收到 VoWiFi 来电: ${call.peer || '未知号码'}`);
+      const peerLabel = call.peer || t('unknown_number');
+      document.title = t('page_title_incoming', { peer: peerLabel });
+      showToast(t('toast_incoming_call', { peer: peerLabel }));
       if (app.notifyEnabled && 'Notification' in window && Notification.permission === 'granted') {
-        new Notification(`KardFi 来电 · ${call.peer || '未知号码'}`, {
-          body: '请点击 KardFi 页面顶部的「接听并播放语音」按钮接听通话',
+        new Notification(t('notif_incoming_title', { peer: peerLabel }), {
+          body: t('notif_incoming_body'),
         });
       }
     } else {
       stopRingtone();
-      document.title = 'KardFi — Cross-Platform SIM / eSIM VoWiFi Client';
+      document.title = t('page_title');
     }
     if (callState === 'active' || callState === 'early') {
       if (!app.callActiveSince) app.callActiveSince = Date.now();
@@ -1345,20 +1383,20 @@ function renderCalls() {
   if (isLive) {
     banner.classList.add('show');
     banner.classList.toggle('ringing', callState === 'incoming');
-    $('callPeer').textContent = call.peer || '未知号码';
+    $('callPeer').textContent = call.peer || t('unknown_number');
     const stateLabels = {
-      incoming: '来电响铃中 — 点击右侧接听并播放语音',
-      outgoing: '正在呼叫对方...',
-      early: '彩铃 / 早期媒体',
-      connecting: '正在建立语音通道...',
-      active: '通话中（自动录音中）',
-      cancelling: '正在挂断...',
+      incoming: t('call_state_incoming'),
+      outgoing: t('call_state_outgoing'),
+      early: t('call_state_early'),
+      connecting: t('call_state_connecting'),
+      active: t('call_state_active'),
+      cancelling: t('call_state_cancelling'),
     };
     const rx = call.rtp_received || 0;
     const tx = call.rtp_transmitted || 0;
     let label = stateLabels[callState] || callState;
     if (callState === 'active' || callState === 'early') {
-      label += ` · RTP 收:${rx} / 发:${tx}`;
+      label += ' · ' + t('call_rtp_stats', { rx, tx });
     }
     $('callStateLabel').textContent = label;
     const codecBadge = $('callCodecBadge');
@@ -1388,39 +1426,42 @@ function renderCalls() {
   $('dialBtn').disabled = !callReady || isLive;
   $('ussdSendBtn').disabled = !(st.registered && st.messaging_ready);
   $('ussdQuickSmartBtn').disabled = !(st.registered && st.messaging_ready);
+  const sttReadyText = stt.available
+    ? (stt.effective_engine === 'local' ? t('calls_ready_stt_local') : t('calls_ready_stt_api'))
+    : t('calls_ready_stt_none', { hint: window.I18N.sttHint(stt) });
   $('callReadyBox').innerHTML = `
     <div class="diag-kv">
-      <div class="diag-k">语音通道状态</div>
-      <div class="diag-v">${callReady ? '✅ 已就绪（可接听来电 / 主动拨号）' : '⏳ 未就绪（请先连接 VoWiFi）'}</div>
-      <div class="diag-k">本机号码 / 运营商</div>
-      <div class="diag-v">${escapeHtml(msisdn || '等待注册')} · ${escapeHtml(carrier)}</div>
-      <div class="diag-k">自动录音</div>
-      <div class="diag-v">已开启（8 kHz PCM WAV，接听通话后自动保存，便于回听语音验证码）</div>
-      <div class="diag-k">语音转文字 (STT)</div>
-      <div class="diag-v">${stt.available ? `✅ 已就绪（${stt.effective_engine === 'local' ? '本地离线 whisper.cpp' : 'OpenAI 兼容 API'}）` : `⚠️ 未配置（${escapeHtml(stt.hint || '前往设置配置')}）`}</div>
+      <div class="diag-k">${escapeHtml(t('calls_ready_k_channel'))}</div>
+      <div class="diag-v">${escapeHtml(callReady ? t('calls_ready_yes') : t('calls_ready_no'))}</div>
+      <div class="diag-k">${escapeHtml(t('calls_ready_k_msisdn'))}</div>
+      <div class="diag-v">${escapeHtml(msisdn || t('calls_ready_waiting_reg'))} · ${escapeHtml(carrier)}</div>
+      <div class="diag-k">${escapeHtml(t('calls_ready_k_rec'))}</div>
+      <div class="diag-v">${escapeHtml(t('calls_ready_rec_val'))}</div>
+      <div class="diag-k">${escapeHtml(t('calls_ready_k_stt'))}</div>
+      <div class="diag-v">${escapeHtml(sttReadyText)}</div>
     </div>`;
 
-  // Calls Tab: History list (only rebuild DOM when calls list changes so <audio> playback is never interrupted)
+  // Calls Tab: History list (only rebuild DOM when calls list or language changes so <audio> playback is never interrupted)
   $('callsCountBadge').textContent = String(callsList.length);
-  const callsSig = JSON.stringify(callsList);
+  const callsSig = window.I18N.getLang() + '|' + JSON.stringify(callsList);
   if (callsSig === app.lastCallsSig) return;
   app.lastCallsSig = callsSig;
   const histEl = $('callsHistoryList');
   if (!callsList.length) {
-    histEl.innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:6px;">暂无通话记录。保持 VoWiFi 在线即可接收来电并自动录音。</div>';
+    histEl.innerHTML = `<div style="color:var(--muted);font-size:13px;margin-top:6px;">${escapeHtml(t('calls_history_empty'))}</div>`;
     return;
   }
   const outcomeMap = {
-    answered: { label: '已接听', cls: 'enabled' },
-    missed: { label: '未接来电', cls: 'missed' },
-    rejected: { label: '已拒接', cls: 'missed' },
-    failed: { label: '呼叫失败', cls: 'missed' },
-    ended: { label: '已结束', cls: '' },
+    answered: { label: t('call_outcome_answered'), cls: 'enabled' },
+    missed: { label: t('call_outcome_missed'), cls: 'missed' },
+    rejected: { label: t('call_outcome_rejected'), cls: 'missed' },
+    failed: { label: t('call_outcome_failed'), cls: 'missed' },
+    ended: { label: t('call_outcome_ended'), cls: '' },
   };
   histEl.innerHTML = '';
   for (const c of callsList) {
-    const om = outcomeMap[c.outcome] || { label: c.outcome || '已结束', cls: '' };
-    const dirLabel = c.direction === 'outgoing' ? '↗ 呼出' : '↙ 呼入';
+    const om = outcomeMap[c.outcome] || { label: c.outcome || t('call_outcome_ended'), cls: '' };
+    const dirLabel = c.direction === 'outgoing' ? t('call_dir_out') : t('call_dir_in');
     const row = document.createElement('div');
     row.className = 'call-record-row';
     const recUrl = c.recording_file ? `/api/call/recordings/${encodeURIComponent(c.recording_file)}` : '';
@@ -1428,32 +1469,32 @@ function renderCalls() {
     row.innerHTML = `
       <div class="call-record-top">
         <div>
-          <span style="font-weight:700;font-size:14.5px;font-family:ui-monospace,monospace;">${escapeHtml(c.peer || '未知号码')}</span>
-          <span class="badge" style="margin-left:6px;">${dirLabel}</span>
-          <span class="badge ${om.cls}" style="margin-left:4px;">${om.label}</span>
+          <span style="font-weight:700;font-size:14.5px;font-family:ui-monospace,monospace;">${escapeHtml(c.peer || t('unknown_number'))}</span>
+          <span class="badge" style="margin-left:6px;">${escapeHtml(dirLabel)}</span>
+          <span class="badge ${om.cls}" style="margin-left:4px;">${escapeHtml(om.label)}</span>
           ${c.codec ? `<span class="badge" style="margin-left:4px;">${escapeHtml(c.codec)}</span>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);">
           <span>${formatTime(c.started_at)}</span>
-          ${c.duration_sec > 0 ? `<span>· 时长 ${formatDuration(c.duration_sec)}</span>` : ''}
-          ${c.peer ? `<button class="btn" style="padding:3px 9px;font-size:12px;" data-dial="${escapeHtml(c.peer)}">回拨</button>` : ''}
+          ${c.duration_sec > 0 ? `<span>${escapeHtml(t('call_duration', { dur: formatDuration(c.duration_sec) }))}</span>` : ''}
+          ${c.peer ? `<button class="btn" style="padding:3px 9px;font-size:12px;" data-dial="${escapeHtml(c.peer)}">${escapeHtml(t('btn_dial_back'))}</button>` : ''}
         </div>
       </div>
-      ${c.error ? `<div style="font-size:12px;color:var(--red);">原因: ${escapeHtml(c.error)}</div>` : ''}
+      ${c.error ? `<div style="font-size:12px;color:var(--red);">${escapeHtml(t('call_reason', { err: c.error }))}</div>` : ''}
       ${recUrl ? `
         <div class="call-record-audio">
           <audio controls preload="metadata" src="${recUrl}"></audio>
-          <button class="btn primary" style="font-size:12px;padding:5px 11px;" data-transcribe="${escapeHtml(c.id)}" data-rec="${escapeHtml(c.recording_file)}">${c.transcript ? '重新识别' : '语音转文字'}</button>
-          <a class="btn" style="text-decoration:none;font-size:12px;padding:5px 10px;" href="${recUrl}" download="${escapeHtml(c.recording_file)}">下载 WAV</a>
+          <button class="btn primary" style="font-size:12px;padding:5px 11px;" data-transcribe="${escapeHtml(c.id)}" data-rec="${escapeHtml(c.recording_file)}">${escapeHtml(c.transcript ? t('btn_retranscribe') : t('btn_transcribe'))}</button>
+          <a class="btn" style="text-decoration:none;font-size:12px;padding:5px 10px;" href="${recUrl}" download="${escapeHtml(c.recording_file)}">${escapeHtml(t('btn_download_wav'))}</a>
         </div>` : ''}
       ${c.transcript ? `
         <div class="transcript-box">
           <div class="transcript-head">
-            <span>📝 语音识别结果 ${c.transcript_engine ? `· <code>${escapeHtml(c.transcript_engine)}</code>` : ''}</span>
-            <button class="copy-small" data-copy-transcript>复制文本</button>
+            <span>${escapeHtml(t('transcript_header'))} ${c.transcript_engine ? `· <code>${escapeHtml(c.transcript_engine)}</code>` : ''}</span>
+            <button class="copy-small" data-copy-transcript>${escapeHtml(t('btn_copy_transcript'))}</button>
           </div>
           <div class="transcript-text">${escapeHtml(c.transcript)}</div>
-          ${spokenOtp ? `<div class="otp-bar"><button class="otp-btn" data-copy-otp="${escapeHtml(spokenOtp)}">复制语音验证码: ${escapeHtml(spokenOtp)}</button></div>` : ''}
+          ${spokenOtp ? `<div class="otp-bar"><button class="otp-btn" data-copy-otp="${escapeHtml(spokenOtp)}">${escapeHtml(t('btn_copy_spoken_otp', { otp: spokenOtp }))}</button></div>` : ''}
         </div>` : ''}`;
     const dialBack = row.querySelector('[data-dial]');
     if (dialBack) {
@@ -1467,7 +1508,7 @@ function renderCalls() {
       transBtn.onclick = async () => {
         const origText = transBtn.textContent;
         transBtn.disabled = true;
-        transBtn.textContent = '识别中...';
+        transBtn.textContent = t('btn_transcribing');
         try {
           const res = await fetch('/api/call/transcribe', {
             method: 'POST',
@@ -1475,19 +1516,19 @@ function renderCalls() {
             body: JSON.stringify({ id: transBtn.dataset.transcribe, recording_file: transBtn.dataset.rec }),
           });
           const out = await res.json();
-          if (!res.ok) throw new Error(out.error || '语音识别失败');
-          showToast('语音转文字完成！');
+          if (!res.ok) throw new Error(out.error || t('err_unknown'));
+          showToast(t('toast_transcribe_done'));
         } catch (e) {
-          showToast('识别失败: ' + e.message);
+          showToast(t('toast_transcribe_fail', { err: e.message }));
           transBtn.disabled = false;
           transBtn.textContent = origText;
         }
       };
     }
     const copyTr = row.querySelector('[data-copy-transcript]');
-    if (copyTr) copyTr.onclick = () => copyText(c.transcript, '已复制语音转写文本');
+    if (copyTr) copyTr.onclick = () => copyText(c.transcript, t('toast_copied_transcript'));
     const copyOtpBtn = row.querySelector('[data-copy-otp]');
-    if (copyOtpBtn) copyOtpBtn.onclick = () => copyText(copyOtpBtn.dataset.copyOtp, `已复制语音验证码: ${copyOtpBtn.dataset.copyOtp}`);
+    if (copyOtpBtn) copyOtpBtn.onclick = () => copyText(copyOtpBtn.dataset.copyOtp, t('toast_copied_spoken_otp', { otp: copyOtpBtn.dataset.copyOtp }));
     histEl.appendChild(row);
   }
 }
@@ -1503,6 +1544,13 @@ setInterval(() => {
 }, 500);
 
 function applyState(data) {
+  if (!app.langSyncedFromServer) {
+    app.langSyncedFromServer = true;
+    const srvLang = window.I18N.normalizeLang(data?.settings?.ui_lang);
+    if (srvLang && !window.I18N.hasLocalPreference()) {
+      window.I18N.setLang(srvLang, true);
+    }
+  }
   const msgs = data?.messages || [];
   const calls = data?.calls || [];
   if (!app.initialLoaded) {
@@ -1514,9 +1562,9 @@ function applyState(data) {
         app.knownIds.add(m.id);
         if (m.direction === 'inbound') {
           const otp = extractOtp(m.content);
-          showToast(otp ? `收到新验证码: ${otp} (${m.peer})` : `收到来自 ${m.peer} 的新短信`);
+          showToast(otp ? t('toast_new_otp', { otp, peer: m.peer }) : t('toast_new_sms', { peer: m.peer }));
           if (app.notifyEnabled && 'Notification' in window && Notification.permission === 'granted') {
-            new Notification(`KardFi 新短信 · ${m.peer}`, { body: m.content });
+            new Notification(t('notif_sms_title', { peer: m.peer }), { body: m.content });
           }
         }
       }
@@ -1525,7 +1573,7 @@ function applyState(data) {
       if (!app.knownCallIds.has(c.id)) {
         app.knownCallIds.add(c.id);
         if (c.recording_file) {
-          showToast(`通话已结束，录音已保存到「语音通话」标签页`);
+          showToast(t('toast_call_saved'));
         }
       }
     }
@@ -1550,12 +1598,12 @@ async function doConnect() {
     headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ reader: $('wizReader').value || '' }),
   });
-  showToast('正在连接 VoWiFi...');
+  showToast(t('toast_connecting'));
 }
 
 async function doDisconnect() {
   await fetch('/api/disconnect', { method: 'POST' });
-  showToast('已断开并释放读卡器');
+  showToast(t('toast_disconnected'));
 }
 
 $('connectBtn').onclick = doConnect;
@@ -1563,35 +1611,35 @@ $('wizConnectBtn').onclick = doConnect;
 $('disconnectBtn').onclick = doDisconnect;
 $('wizDisconnectBtn').onclick = doDisconnect;
 $('quitBtn').onclick = async () => {
-  if (!confirm('确定退出 KardFi 后台服务并释放读卡器吗？')) return;
+  if (!confirm(t('confirm_quit'))) return;
   try { await fetch('/api/quit', { method: 'POST' }); } catch {}
-  showToast('KardFi 已退出，读卡器已释放，可关闭此页面');
+  showToast(t('toast_exited'));
   $('statusDot').className = 'dot';
-  $('statusText').textContent = '服务已退出';
+  $('statusText').textContent = t('status_exited');
 };
 $('logsBtn').onclick = () => $('logsDrawer').classList.toggle('open');
 $('searchInput').oninput = (e) => { app.search = e.target.value; renderInbox(); };
 $('newMsgBtn').onclick = () => { app.composingNew = true; renderInbox(); $('recipientInput').focus(); };
 
 $('notifyBtn').onclick = async () => {
-  if (!('Notification' in window)) return showToast('浏览器不支持系统通知');
+  if (!('Notification' in window)) return showToast(t('toast_notify_unsupported'));
   const p = await Notification.requestPermission();
   if (p === 'granted') {
     app.notifyEnabled = true;
-    $('notifyBtn').textContent = '通知已开';
-    showToast('系统通知已开启');
+    $('notifyBtn').textContent = t('btn_notify_on');
+    showToast(t('toast_notify_on'));
   }
 };
 
 $('refreshReadersBtn').onclick = async () => {
   const r = await fetch('/api/state').then((x) => x.json());
   applyState(r);
-  showToast(`检测到 ${(r.readers || []).length} 个读卡器`);
+  showToast(t('toast_readers_found', { count: (r.readers || []).length }));
 };
 
 $('saveCardPrefsBtn').onclick = async () => {
   const iccid = app.data?.active_iccid || app.data?.card?.iccid;
-  if (!iccid) return showToast('请先连接读卡器读取 SIM 卡');
+  if (!iccid) return showToast(t('toast_connect_sim_first'));
   const res = await fetch('/api/card/prefs', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
@@ -1605,15 +1653,32 @@ $('saveCardPrefsBtn').onclick = async () => {
   });
   if (res.ok) {
     ['wizAlias','wizProxy','wizEpDG','wizImei'].forEach((id) => delete $(id).dataset.dirty);
-    showToast('配置已保存，正在重连 VoWiFi...');
+    showToast(t('toast_card_saved'));
     await doConnect();
   }
 };
 
+function renderDiagResult(res) {
+  if (!res) return;
+  app.lastDiagResult = res;
+  const box = $('diagResult');
+  box.classList.add('show');
+  const adviceList = window.I18N.diagAdvice(res);
+  box.innerHTML = `
+    <div class="diag-kv">
+      <div class="diag-k">${escapeHtml(t('diag_k_http'))}</div><div class="diag-v">${escapeHtml(res.http_exit_ip || res.http_error || '-')} · ${escapeHtml(res.http_country || '')} (${escapeHtml(res.http_isp || '')})</div>
+      <div class="diag-k">${escapeHtml(t('diag_k_udp'))}</div><div class="diag-v">${escapeHtml(res.udp_reachable ? t('diag_udp_ok', { ip: res.udp_exit_ip }) : t('diag_udp_fail', { err: res.udp_error || 'timeout' }))}</div>
+      <div class="diag-k">${escapeHtml(t('diag_k_epdg'))}</div><div class="diag-v">${escapeHtml(res.epdg_host || t('diag_no_sim'))}</div>
+      <div class="diag-k">${escapeHtml(t('diag_k_local_dns'))}</div><div class="diag-v">${escapeHtml((res.local_dns || []).join(', ') || '-')}</div>
+      <div class="diag-k">${escapeHtml(t('diag_k_real_dns'))}</div><div class="diag-v">${escapeHtml((res.real_dns || []).join(', ') || '-')}</div>
+    </div>
+    ${adviceList.map((a) => `<div class="advice-item">💡 ${escapeHtml(a)}</div>`).join('')}`;
+}
+
 $('runDiagBtn').onclick = async () => {
   const box = $('diagResult');
   box.classList.add('show');
-  box.innerHTML = '正在检测 HTTP 出口、STUN UDP 连通性与 ePDG DNS 解析，请稍候...';
+  box.innerHTML = escapeHtml(t('diag_running'));
   const res = await fetch('/api/diagnose', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
@@ -1622,15 +1687,7 @@ $('runDiagBtn').onclick = async () => {
       proxy: $('wizProxy').value.trim(),
     }),
   }).then((r) => r.json());
-  box.innerHTML = `
-    <div class="diag-kv">
-      <div class="diag-k">HTTP 出口 IP</div><div class="diag-v">${escapeHtml(res.http_exit_ip || res.http_error || '-')} · ${escapeHtml(res.http_country || '')} (${escapeHtml(res.http_isp || '')})</div>
-      <div class="diag-k">UDP 出口 (STUN)</div><div class="diag-v">${res.udp_reachable ? '✅ 通畅 · ' + escapeHtml(res.udp_exit_ip) : '❌ 失败: ' + escapeHtml(res.udp_error || 'timeout')}</div>
-      <div class="diag-k">目标 ePDG 域名</div><div class="diag-v">${escapeHtml(res.epdg_host || '未读取 SIM 卡')}</div>
-      <div class="diag-k">系统 DNS 解析</div><div class="diag-v">${escapeHtml((res.local_dns || []).join(', ') || '-')}</div>
-      <div class="diag-k">DoH 真实 IP</div><div class="diag-v">${escapeHtml((res.real_dns || []).join(', ') || '-')}</div>
-    </div>
-    ${(res.advice || []).map((a) => `<div class="advice-item">💡 ${escapeHtml(a)}</div>`).join('')}`;
+  renderDiagResult(res);
 };
 
 function renderTS43Result(res, errMsg) {
@@ -1644,26 +1701,31 @@ function renderTS43Result(res, errMsg) {
   }
   const r = res || {};
   wsBtn.style.display = r.service_flow_url ? 'inline-block' : 'none';
+  const summaryText = window.I18N.ts43Summary(r);
+  const entText = window.I18N.ts43EntitlementLabel(r.entitlement_status);
+  const provText = window.I18N.ts43ProvLabel(r.prov_status);
+  const tcText = window.I18N.ts43TCAddrLabel(r.tc_status, 'ts43_kind_tc');
+  const addrText = window.I18N.ts43TCAddrLabel(r.addr_status, 'ts43_kind_addr');
   box.innerHTML = `
     ${errMsg ? `<div style="color:var(--red);margin-bottom:8px;">⚠️ ${escapeHtml(errMsg)}</div>` : ''}
-    ${r.summary ? `<div class="advice-item" style="margin-bottom:8px;">${escapeHtml(r.summary)}</div>` : ''}
+    ${summaryText ? `<div class="advice-item" style="margin-bottom:8px;">${escapeHtml(summaryText)}</div>` : ''}
     <div class="diag-kv">
-      <div class="diag-k">HTTP 状态 / AKA 轮次</div><div class="diag-v">HTTP ${escapeHtml(r.http_status || '-')} · EAP-AKA 鉴权 ${escapeHtml(r.aka_rounds || 0)} 轮</div>
-      <div class="diag-k">VoWiFi 授权状态</div><div class="diag-v">${escapeHtml(r.entitlement_label || '-')}</div>
-      <div class="diag-k">运营商开通状态</div><div class="diag-v">${escapeHtml(r.prov_label || '-')}</div>
-      <div class="diag-k">服务条款 (TC)</div><div class="diag-v">${escapeHtml(r.tc_label || '-')}</div>
-      <div class="diag-k">E911 紧急地址</div><div class="diag-v">${escapeHtml(r.addr_label || '-')}</div>
-      ${r.service_flow_url ? `<div class="diag-k">E911 WebSheet</div><div class="diag-v">${escapeHtml(r.service_flow_url)}</div>` : ''}
-      ${r.message ? `<div class="diag-k">运营商提示</div><div class="diag-v">${escapeHtml(r.message)}</div>` : ''}
+      <div class="diag-k">${escapeHtml(t('ts43_k_http'))}</div><div class="diag-v">${escapeHtml(t('ts43_v_http', { status: r.http_status || '-', rounds: r.aka_rounds || 0 }))}</div>
+      <div class="diag-k">${escapeHtml(t('ts43_k_ent'))}</div><div class="diag-v">${escapeHtml(entText)}</div>
+      <div class="diag-k">${escapeHtml(t('ts43_k_prov'))}</div><div class="diag-v">${escapeHtml(provText)}</div>
+      <div class="diag-k">${escapeHtml(t('ts43_k_tc'))}</div><div class="diag-v">${escapeHtml(tcText)}</div>
+      <div class="diag-k">${escapeHtml(t('ts43_k_addr'))}</div><div class="diag-v">${escapeHtml(addrText)}</div>
+      ${r.service_flow_url ? `<div class="diag-k">${escapeHtml(t('ts43_k_websheet'))}</div><div class="diag-v">${escapeHtml(r.service_flow_url)}</div>` : ''}
+      ${r.message ? `<div class="diag-k">${escapeHtml(t('ts43_k_msg'))}</div><div class="diag-v">${escapeHtml(r.message)}</div>` : ''}
     </div>
-    ${r.raw_preview ? `<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--muted);">查看运营商原始响应片段</summary><pre style="margin-top:6px;font-size:11.5px;white-space:pre-wrap;word-break:break-all;color:var(--muted);">${escapeHtml(r.raw_preview)}</pre></details>` : ''}`;
+    ${r.raw_preview ? `<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--muted);">${escapeHtml(t('ts43_raw_toggle'))}</summary><pre style="margin-top:6px;font-size:11.5px;white-space:pre-wrap;word-break:break-all;color:var(--muted);">${escapeHtml(r.raw_preview)}</pre></details>` : ''}`;
 }
 
 $('runTs43Btn').onclick = async () => {
   const box = $('ts43Result');
   box.classList.add('show');
   box.dataset.loading = '1';
-  box.innerHTML = '正在通过 USB SIM 卡执行 GSMA TS.43 EAP-AKA 鉴权并查询 E911 激活状态，请稍候...';
+  box.innerHTML = escapeHtml(t('ts43_running'));
   $('runTs43Btn').disabled = true;
   try {
     const resp = await fetch('/api/entitlement/check', {
@@ -1676,7 +1738,7 @@ $('runTs43Btn').onclick = async () => {
       }),
     });
     const out = await resp.json();
-    renderTS43Result(out.result, resp.ok ? '' : (out.error || 'TS.43 查询失败'));
+    renderTS43Result(out.result, resp.ok ? '' : (out.error || t('err_ts43_fail')));
   } catch (e) {
     renderTS43Result(null, e.message);
   } finally {
@@ -1692,8 +1754,8 @@ async function quickTestSms(to, text) {
     body: JSON.stringify({ recipient: to, text }),
   });
   const out = await res.json();
-  if (!res.ok) return showToast('发送失败: ' + (out.error || '请确认 VoWiFi 已连接'));
-  showToast(`已发送 ${text} 到 ${to}，请切回“短信收件箱”查看回信`);
+  if (!res.ok) return showToast(t('toast_send_fail', { err: out.error || t('toast_check_vowifi') }));
+  showToast(t('toast_test_sms_sent', { text, to }));
 }
 
 async function handleSend() {
@@ -1701,7 +1763,7 @@ async function handleSend() {
   const recipient = (app.composingNew || app.selectedPeer === '__ALL__')
     ? $('recipientInput').value.trim()
     : app.selectedPeer;
-  if (!recipient) { showToast('请先填写收件人号码'); return; }
+  if (!recipient) { showToast(t('toast_enter_recipient')); return; }
   if (!text) return;
   $('sendBtn').disabled = true;
   try {
@@ -1711,13 +1773,13 @@ async function handleSend() {
       body: JSON.stringify({ recipient, text }),
     });
     const out = await res.json();
-    if (!res.ok) throw new Error(out.error || '发送失败');
+    if (!res.ok) throw new Error(out.error || t('err_unknown'));
     $('msgInput').value = '';
     app.composingNew = false;
     app.selectedPeer = recipient;
-    showToast(`已发送至 ${recipient}`);
+    showToast(t('toast_sent_to', { to: recipient }));
   } catch (e) {
-    showToast(`发送失败: ${e.message}`);
+    showToast(t('toast_send_fail', { err: e.message }));
   } finally {
     renderStatus();
   }
@@ -1734,7 +1796,7 @@ function isUSSDCode(str) {
 
 async function doDial(peerOverride) {
   const peer = (peerOverride !== undefined ? peerOverride : $('dialPeerInput').value).trim();
-  if (!peer) return showToast('请输入要拨打的号码');
+  if (!peer) return showToast(t('toast_enter_dial'));
   if (isUSSDCode(peer)) {
     $('ussdCodeInput').value = peer;
     return sendUSSD(peer);
@@ -1749,9 +1811,9 @@ async function doDial(peerOverride) {
   const out = await res.json();
   if (!res.ok) {
     stopSpeakerStream();
-    showToast('呼叫失败: ' + (out.error || '请确认 VoWiFi 已连接'));
+    showToast(t('toast_dial_fail', { err: out.error || t('toast_check_vowifi') }));
   } else {
-    showToast(`正在呼叫 ${peer}...`);
+    showToast(t('toast_dialing', { peer }));
   }
 }
 
@@ -1762,6 +1824,7 @@ $('dialPeerInput').addEventListener('keydown', (e) => {
 
 // USSD over IMS (USSI) Controls
 function renderUSSDState(text, active, errorMsg) {
+  app.lastUssdState = { text, active, errorMsg };
   const screen = $('ussdScreen');
   const replyBar = $('ussdReplyBar');
   const badge = $('ussdStateBadge');
@@ -1769,22 +1832,22 @@ function renderUSSDState(text, active, errorMsg) {
   if (errorMsg) {
     screen.style.color = 'var(--red)';
     screen.textContent = '❌ ' + errorMsg;
-    badge.textContent = '失败';
+    badge.textContent = t('ussd_badge_failed');
     badge.className = 'badge missed';
     replyBar.classList.remove('show');
     app.ussdActive = false;
     return;
   }
   screen.style.color = 'var(--text)';
-  screen.textContent = text || '（运营商返回空响应）';
+  screen.textContent = text || t('ussd_empty_reply');
   app.ussdActive = !!active;
   if (active) {
-    badge.textContent = '会话中 · 等待回复';
+    badge.textContent = t('ussd_badge_active');
     badge.className = 'badge enabled';
     replyBar.classList.add('show');
     $('ussdReplyInput').focus();
   } else {
-    badge.textContent = '已结束';
+    badge.textContent = t('ussd_badge_ended');
     badge.className = 'badge';
     replyBar.classList.remove('show');
   }
@@ -1792,13 +1855,13 @@ function renderUSSDState(text, active, errorMsg) {
 
 async function sendUSSD(codeOverride) {
   const cmd = (codeOverride !== undefined ? codeOverride : $('ussdCodeInput').value).trim();
-  if (!cmd) return showToast('请输入 USSD 指令（如 *123#）');
+  if (!cmd) return showToast(t('toast_enter_ussd'));
   $('ussdSendBtn').disabled = true;
   $('ussdQuickSmartBtn').disabled = true;
   const screen = $('ussdScreen');
   screen.classList.add('show');
   screen.style.color = 'var(--muted)';
-  screen.textContent = `正在发送 USSI 指令 ${cmd}，等待运营商菜单返回...`;
+  screen.textContent = t('ussd_sending', { cmd });
   try {
     const res = await fetch('/api/ussd/send', {
       method: 'POST',
@@ -1806,7 +1869,7 @@ async function sendUSSD(codeOverride) {
       body: JSON.stringify({ command: cmd }),
     });
     const out = await res.json();
-    if (!res.ok) throw new Error(out.error || '发送失败');
+    if (!res.ok) throw new Error(out.error || t('err_unknown'));
     const r = out.result || {};
     app.ussdSessionId = r.session_id || '';
     renderUSSDState(r.text, !!r.session_active, '');
@@ -1819,7 +1882,7 @@ async function sendUSSD(codeOverride) {
 
 async function replyUSSD() {
   const input = $('ussdReplyInput').value.trim();
-  if (!input) return showToast('请输入菜单选项');
+  if (!input) return showToast(t('toast_enter_ussd_reply'));
   $('ussdReplyBtn').disabled = true;
   try {
     const res = await fetch('/api/ussd/reply', {
@@ -1828,7 +1891,7 @@ async function replyUSSD() {
       body: JSON.stringify({ session_id: app.ussdSessionId, input }),
     });
     const out = await res.json();
-    if (!res.ok) throw new Error(out.error || '回复失败');
+    if (!res.ok) throw new Error(out.error || t('err_ussd_reply_fail'));
     $('ussdReplyInput').value = '';
     const r = out.result || {};
     app.ussdSessionId = r.session_id || app.ussdSessionId;
@@ -1852,14 +1915,14 @@ $('ussdCancelBtn').onclick = async () => {
     body: JSON.stringify({ session_id: app.ussdSessionId }),
   }).catch(() => {});
   app.ussdSessionId = '';
-  renderUSSDState('已主动结束 USSD 会话。', false, '');
+  renderUSSDState(t('ussd_cancelled'), false, '');
 };
 
 $('testSpeakerBtn').onclick = () => {
   ensureAudioContext();
   playTone(523.25, 659.25, 0.25);
   setTimeout(() => playTone(659.25, 783.99, 0.3), 220);
-  showToast('扬声器音频通道已解锁！来电时将自动响铃并支持一键收听');
+  showToast(t('toast_speaker_unlocked'));
 };
 
 $('answerCallBtn').onclick = async () => {
@@ -1870,9 +1933,9 @@ $('answerCallBtn').onclick = async () => {
   const out = await res.json();
   if (!res.ok) {
     stopSpeakerStream();
-    showToast('接听失败: ' + (out.error || '未知错误'));
+    showToast(t('toast_answer_fail', { err: out.error || t('err_unknown') }));
   } else {
-    showToast('已接听，正在播放来电语音并自动录音...');
+    showToast(t('toast_answered'));
   }
 };
 
@@ -1880,8 +1943,8 @@ $('rejectCallBtn').onclick = async () => {
   stopRingtone();
   const res = await fetch('/api/call/reject', { method: 'POST' });
   const out = await res.json();
-  if (!res.ok) showToast('拒接失败: ' + (out.error || ''));
-  else showToast('已拒接来电');
+  if (!res.ok) showToast(t('toast_reject_fail', { err: out.error || '' }));
+  else showToast(t('toast_rejected'));
 };
 
 $('hangupCallBtn').onclick = async () => {
@@ -1890,8 +1953,8 @@ $('hangupCallBtn').onclick = async () => {
   stopMicUplink();
   const res = await fetch('/api/call/hangup', { method: 'POST' });
   const out = await res.json();
-  if (!res.ok) showToast('挂断失败: ' + (out.error || ''));
-  else showToast('已挂断通话');
+  if (!res.ok) showToast(t('toast_hangup_fail', { err: out.error || '' }));
+  else showToast(t('toast_hungup'));
 };
 
 $('speakerBtn').onclick = () => {
@@ -1918,24 +1981,16 @@ document.querySelectorAll('.dtmf-key').forEach((btn) => {
       body: JSON.stringify({ digit }),
     });
     const out = await res.json();
-    if (!res.ok) showToast('发送 DTMF 失败: ' + (out.error || ''));
-    else showToast(`已发送按键: ${digit}`);
+    if (!res.ok) showToast(t('toast_dtmf_fail', { err: out.error || '' }));
+    else showToast(t('toast_dtmf_sent', { digit }));
   };
 });
 
-$('loadEsimBtn').onclick = async () => {
-  const reader = encodeURIComponent($('wizReader').value || '');
+function renderEsimProfiles(profiles) {
+  app.lastEsimProfiles = profiles;
   const list = $('esimList');
-  list.innerHTML = '<div style="margin-top:10px;color:var(--muted);font-size:13px;">正在读取小白卡 eSIM 列表...</div>';
-  const res = await fetch(`/api/esim/profiles?release=1&reader=${reader}`);
-  const out = await res.json();
-  if (!res.ok) {
-    list.innerHTML = `<div class="advice-item" style="color:var(--red);margin-top:10px;">${escapeHtml(out.error)}</div>`;
-    return;
-  }
-  const profiles = out.profiles || [];
-  if (!profiles.length) {
-    list.innerHTML = '<div style="margin-top:10px;color:var(--muted);font-size:13px;">未找到 eSIM Profile</div>';
+  if (!profiles || !profiles.length) {
+    list.innerHTML = `<div style="margin-top:10px;color:var(--muted);font-size:13px;">${escapeHtml(t('esim_empty'))}</div>`;
     return;
   }
   list.innerHTML = '';
@@ -1945,39 +2000,52 @@ $('loadEsimBtn').onclick = async () => {
     row.className = 'profile-row';
     row.innerHTML = `
       <div>
-        <div style="font-weight:600;font-size:14px;">${escapeHtml(p.profileNickname || p.serviceProviderName || p.profileName || '未命名 eSIM')}
-          <span class="badge ${enabled ? 'enabled' : ''}">${enabled ? '当前启用' : '未启用'}</span>
+        <div style="font-weight:600;font-size:14px;">${escapeHtml(p.profileNickname || p.serviceProviderName || p.profileName || t('esim_unnamed'))}
+          <span class="badge ${enabled ? 'enabled' : ''}">${escapeHtml(enabled ? t('esim_enabled') : t('esim_disabled'))}</span>
         </div>
         <div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;">ICCID: ${escapeHtml(p.iccid)}</div>
       </div>
-      <button class="btn ${enabled ? '' : 'primary'}">${enabled ? '连接此卡 VoWiFi' : '切换并连接 VoWiFi'}</button>`;
+      <button class="btn ${enabled ? '' : 'primary'}">${escapeHtml(enabled ? t('btn_esim_connect') : t('btn_esim_switch'))}</button>`;
     row.querySelector('button').onclick = async () => {
-      showToast(`正在切换到 ${p.iccid}...`);
+      showToast(t('toast_esim_switching', { iccid: p.iccid }));
       const r2 = await fetch('/api/esim/enable', {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({ reader: $('wizReader').value || '', iccid: p.iccid, reconnect: true }),
       });
       const o2 = await r2.json();
-      if (!r2.ok) showToast('切换失败: ' + o2.error);
-      else showToast('切换成功，正在自动连接 VoWiFi...');
+      if (!r2.ok) showToast(t('toast_esim_switch_fail', { err: o2.error }));
+      else showToast(t('toast_esim_switched'));
     };
     list.appendChild(row);
   }
+}
+
+$('loadEsimBtn').onclick = async () => {
+  const reader = encodeURIComponent($('wizReader').value || '');
+  const list = $('esimList');
+  list.innerHTML = `<div style="margin-top:10px;color:var(--muted);font-size:13px;">${escapeHtml(t('esim_loading'))}</div>`;
+  const res = await fetch(`/api/esim/profiles?release=1&reader=${reader}`);
+  const out = await res.json();
+  if (!res.ok) {
+    list.innerHTML = `<div class="advice-item" style="color:var(--red);margin-top:10px;">${escapeHtml(out.error)}</div>`;
+    return;
+  }
+  renderEsimProfiles(out.profiles || []);
 };
 
 $('downloadEsimBtn').onclick = async () => {
   const code = $('lpaCodeInput').value.trim();
-  if (!code) return showToast('请先输入 LPA:1$... 激活码');
-  showToast('正在下载写入 eSIM，请勿拔出读卡器...');
+  if (!code) return showToast(t('toast_enter_lpa'));
+  showToast(t('toast_esim_downloading'));
   const res = await fetch('/api/esim/download', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ reader: $('wizReader').value || '', activation_code: code }),
   });
   const out = await res.json();
-  if (!res.ok) showToast('写入失败: ' + out.error);
-  else { $('lpaCodeInput').value = ''; showToast('eSIM 写入成功！请刷新列表并启用。'); }
+  if (!res.ok) showToast(t('toast_esim_download_fail', { err: out.error }));
+  else { $('lpaCodeInput').value = ''; showToast(t('toast_esim_downloaded')); }
 };
 
 $('saveSettingsBtn').onclick = async () => {
@@ -1985,6 +2053,7 @@ $('saveSettingsBtn').onclick = async () => {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
     body: JSON.stringify({
+      ui_lang: window.I18N.getLang(),
       webhook_url: $('setWebhook').value.trim(),
       lpac_path: $('setLpacPath').value.trim(),
       stt_provider: $('setSttProvider').value,
@@ -1999,9 +2068,39 @@ $('saveSettingsBtn').onclick = async () => {
   });
   if (res.ok) {
     ['setWebhook','setLpacPath','setSttProvider','setSttLanguage','setSttAuto','setSttApiBase','setSttApiKey','setSttApiModel','setSttWhisperBin','setSttModelPath'].forEach((id) => delete $(id).dataset.dirty);
-    showToast('全部设置已保存');
+    showToast(t('toast_settings_saved'));
   }
 };
+
+function reRenderAll() {
+  window.I18N.applyDOM();
+  if (app.lastCallState !== 'incoming') {
+    document.title = t('page_title');
+  }
+  if (app.data) {
+    app.lastCallsSig = '';
+    renderStatus();
+    renderCalls();
+    renderInbox();
+    renderWizardAndSettings();
+  }
+  if (app.lastDiagResult) renderDiagResult(app.lastDiagResult);
+  if (app.lastEsimProfiles) renderEsimProfiles(app.lastEsimProfiles);
+  if (app.lastUssdState) {
+    renderUSSDState(app.lastUssdState.text, app.lastUssdState.active, app.lastUssdState.errorMsg);
+  }
+}
+
+$('langSelect').addEventListener('change', (e) => {
+  const lang = window.I18N.setLang(e.target.value, true);
+  reRenderAll();
+  const cur = app.data?.settings || {};
+  fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...cur, ui_lang: lang }),
+  }).catch(() => {});
+});
 
 function connectSSE() {
   const es = new EventSource('/api/events');
@@ -2015,9 +2114,11 @@ function connectSSE() {
   es.onerror = () => setTimeout(() => { if (es.readyState === EventSource.CLOSED) connectSSE(); }, 3000);
 }
 
+window.I18N.applyDOM();
+document.title = t('page_title');
 if ('Notification' in window && Notification.permission === 'granted') {
   app.notifyEnabled = true;
-  $('notifyBtn').textContent = '通知已开';
+  $('notifyBtn').textContent = t('btn_notify_on');
 }
 fetch('/api/state').then((r) => r.json()).then(applyState).catch(() => {});
 connectSSE();

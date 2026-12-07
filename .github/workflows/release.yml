@@ -122,13 +122,11 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.4.0）
-          - **新增 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / Tello / Ultra / AT&T 等）**：
-            - 自动解析内置 676 份运营商配置中的官方 `entitlement_url` 与 `wifi_calling_without_entitlement` 标记
-            - 纯 Go 实现 **RFC 4187 EAP-AKA**（含 FIPS 186-2 PRF 与原生 PC/SC USIM `AUTHENTICATE` / `AUTS` 同步重协商），通过 `/api/entitlement/check` 查询 `EntitlementStatus`、`ProvStatus`、`TC_Status` 与 `AddrStatus`（E911 紧急地址状态）
-            - 内置安全公网 HTTPS 校验的 `/api/entitlement/websheet` POST 启动器，遇到运营商要求登记 E911 地址或同意条款时一键在浏览器拉起官方 WebSheet 登记页
-          - **通话拒收诊断升级**：在 `imscore` 所有非 2xx 通话拒收错误中完整透出运营商 `Reason`（Q.850）与 `Warning` 头
-          - **包含 v0.2–v0.3 全套能力**：VoWiFi 双向短信、实时语音通话、自动 WAV 录音、本地离线 `whisper.cpp` / API 语音转文字、3GPP TS 24.390 USSD (`*123#`) 交互菜单与跨平台开箱即用安装包
+          ### 更新内容（v0.4.1）
+          - **新增完整 4 语言界面适配（简体中文 / 繁體中文 / English / 日本語），告别中英混杂**：
+            - 顶部栏新增语言切换器，支持一键实时切换全部标签页、弹窗、通知、网络体检建议、TS.43 状态与语音识别（STT）提示，自动识别浏览器语言并持久化保存至本地配置（`ui_lang`）
+            - 新增日语 OTP 短信验证码自动识别规则与 STT 日语识别选项，并针对繁中 / 日文字体渲染做了跨平台排版优化
+          - **包含 v0.2–v0.4.0 全套能力**：GSMA TS.43 EAP-AKA / E911 WebSheet 激活流程、VoWiFi 双向短信、实时语音通话、自动 WAV 录音、本地离线 `whisper.cpp` / API 语音转文字、3GPP TS 24.390 USSD (`*123#`) 交互菜单与跨平台开箱即用安装包
           EOF
       - uses: softprops/action-gh-release@v2
         with:

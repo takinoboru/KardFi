@@ -20,7 +20,8 @@
   - **一键网络体检**：检测 HTTP 出口国家/ISP、STUN UDP 穿透出口 IP、系统 DNS（含 Fake-IP 检测）与 DoH 真实 ePDG IP，精准定位连不上的原因。
   - **内置 GSMA TS.43 EAP-AKA 与 E911 WebSheet 激活**：直接通过 USB 读卡器与运营商 Entitlement 服务器完成 SIM 卡 EAP-AKA 鉴权、查询 `EntitlementStatus` / `AddrStatus` / `TC_Status`，并一键以 POST 方式拉起运营商官方 E911 地址登记页面（适用美卡 T-Mobile / Tello / Ultra / AT&T 等）。
   - 支持全局 TUN 代理或**单卡独立 SOCKS5 代理**，并内置英国官方免费短号测试（`85075 -> INFO` / `97888 -> CALLING`）。
-- **Modern Local Web GUI（现代 macOS 风格本地 Web 界面）**
+- **Modern Multi-Language Local Web GUI（现代多语言本地 Web 界面）**
+  - 内置 **4 种完整界面语言**（**简体中文 / 繁體中文 / English / 日本語**），彻底告别中英混杂，支持顶部一键实时切换、浏览器语言自动识别与配置持久化。
   - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
   - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、系统桌面通知、Webhook 转发（可对接 Telegram / Bark / 企业微信等）。
 - **VoWiFi Voice Calls, Auto-Recording & Speech-to-Text（VoWiFi 实时语音通话、自动录音与离线语音转文字）**
@@ -86,7 +87,7 @@ sudo systemctl enable --now pcscd
 - [x] 集成 `lpac` 实现小白卡 eSIM 列表切换与写卡
 - [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键、自动 WAV 录音回放与本地离线/API 语音转文字（STT）
 - [x] **v0.3**: 实现 3GPP TS 24.390 USSD over IMS（USSI），支持在桌面端交互操作 `*123#` 等运营商 USSD 菜单
-- [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
+- [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）+ 多语言界面完整适配（简体中文 / 繁體中文 / English / 日本語）
 - [ ] **v0.5**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
 
 ---
