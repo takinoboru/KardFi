@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -27,7 +28,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.1.2"
+const appVersion = "0.2.0"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -38,6 +39,7 @@ type LogEntry struct {
 type Server struct {
 	mu          sync.Mutex
 	store       *store.Store
+	calls       *CallHub
 	pcscMgr     *pcsc.Manager
 	engine      *mobilecore.Engine
 	generation  int64
@@ -54,7 +56,7 @@ type Server struct {
 }
 
 func NewServer(st *store.Store) *Server {
-	return &Server{
+	s := &Server{
 		store: st,
 		status: map[string]any{
 			"phase":           "idle",
@@ -65,6 +67,8 @@ func NewServer(st *store.Store) *Server {
 		activeCard: map[string]any{},
 		clients:    map[chan string]struct{}{},
 	}
+	s.calls = NewCallHub(s)
+	return s
 }
 
 func (s *Server) addLog(level, msg string) {
@@ -131,6 +135,7 @@ func (s *Server) snapshot() map[string]any {
 		"card":           cardCopy,
 		"cards":          s.store.ListCards(),
 		"messages":       s.store.MergedMessages("__ALL__"),
+		"calls":          s.store.ListCalls("__ALL__"),
 		"settings":       settings,
 		"lpac_available": lpacBin != "",
 		"lpac_bin":       lpacBin,
@@ -197,6 +202,8 @@ func (h *engineHost) OnEvent(eventJSON string) {
 			EPDG:    epdg,
 		})
 	}
+
+	h.server.calls.ObserveStatus(iccid, m)
 
 	if newPhase != prevPhase || newReg != prevReg {
 		msg := fmt.Sprintf("VoWiFi 状态: phase=%s registered=%v", newPhase, newReg)
@@ -343,6 +350,7 @@ func (s *Server) Connect(readerName, proxyOverride, epdgOverride string) error {
 		s.failConnect("启动 VoWiFi 引擎失败: " + err.Error())
 		return err
 	}
+	s.calls.StartWorkers(eng)
 	return nil
 }
 
@@ -363,6 +371,8 @@ func (s *Server) failConnect(msg string) {
 }
 
 func (s *Server) Disconnect() error {
+	s.calls.StopWorkers()
+
 	s.mu.Lock()
 	eng := s.engine
 	mgr := s.pcscMgr
@@ -588,6 +598,114 @@ func main() {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "result": resp})
+	})
+
+	mux.HandleFunc("/api/call/dial", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			Peer string `json:"peer"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "invalid json"})
+			return
+		}
+		res, err := srv.ExecuteCallCommand("dial", body.Peer, "")
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "status": res})
+	})
+
+	mux.HandleFunc("/api/call/answer", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		res, err := srv.ExecuteCallCommand("answer", "", "")
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "status": res})
+	})
+
+	mux.HandleFunc("/api/call/reject", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		res, err := srv.ExecuteCallCommand("reject", "", "")
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "status": res})
+	})
+
+	mux.HandleFunc("/api/call/hangup", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		res, err := srv.ExecuteCallCommand("hangup", "", "")
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "status": res})
+	})
+
+	mux.HandleFunc("/api/call/dtmf", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var body struct {
+			Digit string `json:"digit"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "invalid json"})
+			return
+		}
+		res, err := srv.ExecuteCallCommand("dtmf", "", body.Digit)
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "status": res})
+	})
+
+	mux.HandleFunc("/api/call/audio", func(w http.ResponseWriter, r *http.Request) {
+		srv.calls.ServeAudioStream(w, r)
+	})
+
+	mux.HandleFunc("/api/call/uplink", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		n := srv.calls.PushUplinkPCM(raw)
+		writeJSON(w, 200, map[string]any{"ok": true, "frames": n})
+	})
+
+	mux.HandleFunc("/api/call/recordings/", func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/api/call/recordings/")
+		full, ok := srv.store.RecordingPath(name)
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "audio/wav")
+		http.ServeFile(w, r, full)
 	})
 
 	mux.HandleFunc("/api/card/prefs", func(w http.ResponseWriter, r *http.Request) {

@@ -78,10 +78,14 @@ type Store struct {
 	settings AppSettings
 	records  map[string][]RawSMSRecord // keyed by ICCID (or "default")
 	seenIDs  map[string]map[string]bool
+	calls    []CallRecord
 }
 
 func Open(dataDir string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Join(dataDir, "messages"), 0755); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Join(dataDir, "calls"), 0755); err != nil {
 		return nil, err
 	}
 	s := &Store{
@@ -93,6 +97,7 @@ func Open(dataDir string) (*Store, error) {
 	s.loadCards()
 	s.loadSettings()
 	s.loadAllMessages()
+	s.loadAllCalls()
 	return s, nil
 }
 

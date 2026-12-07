@@ -122,10 +122,13 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.1.2）
-          - **新增 Smart 菲律宾（`515-03`）原生 IMS 模板修复**：解决 Smart PH S-CSCF 返回 `403 Forbidden (Invalid authorization algorithm)` 及 `register.use_ipsec=false` 导致 `messaging_ready=false` 的问题，实测可正常注册并就绪收发短信
-          - **状态栏修复**：修复连接重试耗尽失败后状态胶囊仍停留在“连接中”的问题，并优化窄窗口下顶栏自动换行排版
-          - **跨平台开箱即用**：macOS 标准 `KardFi.app`、Windows `KardFi.exe`、Linux `kardfi`，双击自动打开浏览器，网页右上角支持一键退出释放读卡器
+          ### 更新内容（v0.2.0）
+          - **新增 VoWiFi 语音通话全套能力（支持接听语音验证码）**：
+            - 顶部全局来电横幅（任意标签页可见）+ 来电铃声 + 桌面通知，支持一键 **接听 / 拒接 / 挂断 / 主动拨号 / DTMF 拨号盘**
+            - **浏览器扬声器实时播放**：通过 Web Audio API 实时解码播放 8 kHz PCM 语音流，并支持一键开启浏览器麦克风双向通话与上行 RTP 保活
+            - **通话自动 WAV 录音 & 网页回放**：每次接听通话自动录制本地 `.wav` 文件保存在 `data/calls/`，在「语音通话」标签页可直接回放或下载，听语音验证码不再漏听
+            - 支持将新来电事件推送到已配置的 Webhook
+          - **跨平台开箱即用**：macOS 标准 `KardFi.app`、Windows `KardFi.exe`（零 CGO）、Linux `kardfi`，双击自动打开浏览器，网页右上角支持一键退出释放读卡器
           EOF
       - uses: softprops/action-gh-release@v2
         with:

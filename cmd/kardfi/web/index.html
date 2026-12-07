@@ -111,7 +111,11 @@
   button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
   button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.btn.success { background: var(--green); border-color: var(--green); color: #fff; }
+  button.btn.success:hover:not(:disabled) { filter: brightness(0.92); }
   button.btn.danger { color: var(--red); }
+  button.btn.danger-solid { background: var(--red); border-color: var(--red); color: #fff; }
+  button.btn.danger-solid:hover:not(:disabled) { filter: brightness(0.92); }
 
   .error-banner {
     background: rgba(255,59,48,0.12); color: var(--red);
@@ -119,6 +123,66 @@
     padding: 8px 18px; font-size: 13px; display: none;
   }
   .error-banner.show { display: block; }
+
+  /* Global Incoming / Active Call Banner */
+  .call-banner {
+    display: none; flex-shrink: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid rgba(52,199,89,0.35);
+    background: linear-gradient(90deg, rgba(52,199,89,0.14), rgba(0,122,255,0.10));
+    gap: 12px; flex-direction: column;
+  }
+  .call-banner.show { display: flex; }
+  .call-banner.ringing {
+    background: linear-gradient(90deg, rgba(52,199,89,0.22), rgba(255,159,10,0.16));
+    animation: callGlow 1.4s ease-in-out infinite;
+  }
+  @keyframes callGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.06); } }
+  .call-banner-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .call-info { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .call-icon {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--green); color: #fff; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .call-peer { font-size: 16px; font-weight: 700; font-family: ui-monospace, monospace; }
+  .call-sub { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .call-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .audio-meter-wrap {
+    width: 68px; height: 8px; border-radius: 999px; background: var(--hover);
+    overflow: hidden; border: 1px solid var(--border); display: inline-block; vertical-align: middle;
+  }
+  .audio-meter-fill {
+    height: 100%; width: 0%; background: var(--green); transition: width 60ms linear;
+  }
+  .dtmf-pad {
+    display: none; gap: 6px; flex-wrap: wrap; align-items: center;
+    padding-top: 8px; border-top: 1px dashed var(--border);
+  }
+  .dtmf-pad.show { display: flex; }
+  .dtmf-key {
+    min-width: 38px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    font-size: 14px; font-weight: 700; font-family: ui-monospace, monospace; cursor: pointer;
+  }
+  .dtmf-key:hover { background: var(--active); border-color: var(--accent); color: var(--accent); }
+
+  .call-record-row {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px 14px; border-radius: 10px; background: var(--card-bg);
+    border: 1px solid var(--border); margin-top: 10px;
+  }
+  .call-record-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .call-record-audio {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .call-record-audio audio { height: 34px; max-width: 100%; flex: 1; min-width: 220px; }
+  .badge.missed { background: rgba(255,59,48,0.16); color: var(--red); }
+  .badge.live { background: rgba(52,199,89,0.22); color: var(--green); }
 
   .view { flex: 1; display: none; min-height: 0; }
   .view.active { display: flex; }
@@ -278,6 +342,7 @@
       </div>
       <div class="nav-tabs">
         <button class="nav-tab active" data-tab="inbox">短信收件箱</button>
+        <button class="nav-tab" data-tab="calls" id="callsTabBtn">语音通话</button>
         <button class="nav-tab" data-tab="wizard">Wi-Fi Calling 激活向导</button>
         <button class="nav-tab" data-tab="esim">eSIM 切卡与设置</button>
       </div>
@@ -298,6 +363,49 @@
   </header>
 
   <div class="error-banner" id="errorBanner"></div>
+
+  <!-- GLOBAL INCOMING / ACTIVE CALL BANNER (visible on all tabs) -->
+  <div class="call-banner" id="callBanner">
+    <div class="call-banner-row">
+      <div class="call-info">
+        <div class="call-icon" id="callIcon">📞</div>
+        <div>
+          <div class="call-peer" id="callPeer">未知号码</div>
+          <div class="call-sub">
+            <span id="callStateLabel">来电响铃中</span>
+            <span id="callTimerLabel" style="font-family:ui-monospace,monospace;"></span>
+            <span id="callCodecBadge" class="badge" style="display:none;"></span>
+            <span id="callMeterWrap" style="display:none;">
+              语音电平 <span class="audio-meter-wrap"><span class="audio-meter-fill" id="callAudioLevel"></span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="call-controls">
+        <button class="btn success" id="answerCallBtn" style="display:none;">接听并播放语音</button>
+        <button class="btn danger-solid" id="rejectCallBtn" style="display:none;">拒接</button>
+        <button class="btn" id="speakerBtn" style="display:none;">开启扬声器</button>
+        <button class="btn" id="micBtn" style="display:none;">开启麦克风</button>
+        <button class="btn" id="dtmfToggleBtn" style="display:none;">拨号盘 (DTMF)</button>
+        <button class="btn danger-solid" id="hangupCallBtn" style="display:none;">挂断</button>
+      </div>
+    </div>
+    <div class="dtmf-pad" id="dtmfPad">
+      <span style="font-size:12px;color:var(--muted);margin-right:4px;">发送按键音:</span>
+      <button class="dtmf-key" data-digit="1">1</button>
+      <button class="dtmf-key" data-digit="2">2</button>
+      <button class="dtmf-key" data-digit="3">3</button>
+      <button class="dtmf-key" data-digit="4">4</button>
+      <button class="dtmf-key" data-digit="5">5</button>
+      <button class="dtmf-key" data-digit="6">6</button>
+      <button class="dtmf-key" data-digit="7">7</button>
+      <button class="dtmf-key" data-digit="8">8</button>
+      <button class="dtmf-key" data-digit="9">9</button>
+      <button class="dtmf-key" data-digit="*">*</button>
+      <button class="dtmf-key" data-digit="0">0</button>
+      <button class="dtmf-key" data-digit="#">#</button>
+    </div>
+  </div>
 
   <!-- TAB 1: INBOX -->
   <div class="view active" id="view-inbox">
@@ -333,7 +441,38 @@
     </section>
   </div>
 
-  <!-- TAB 2: WI-FI CALLING ACTIVATION WIZARD -->
+  <!-- TAB 2: VOICE CALLS & RECORDINGS -->
+  <div class="view" id="view-calls">
+    <div class="page-scroll">
+      <div class="page-container">
+        <div class="card">
+          <h3>VoWiFi 语音通话（接听语音验证码 & 自动录音）</h3>
+          <p class="desc">当检测到 VoWiFi 来电（如 Telegram / 银行语音验证码呼叫）时，页面顶部会立即弹出绿色来电条。点击「接听并播放语音」即可在电脑扬声器实时收听，且<strong>每次接听的通话都会自动录制为 WAV 音频保存在本地</strong>，没听清验证码可随时在下方反复回放。</p>
+          <div class="diag-box show" id="callReadyBox">等待连接 VoWiFi...</div>
+          <div class="form-grid" style="margin-top:14px;">
+            <div class="field">
+              <label>主动拨出号码（E.164 国际格式如 +63... 或本地短号）</label>
+              <input class="input" id="dialPeerInput" placeholder="例如 +63... 或客服短号" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn success" id="dialBtn" disabled>拨号呼叫</button>
+            <button class="btn" id="testSpeakerBtn">测试扬声器并解锁来电铃声</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>通话记录与语音录音回放 <span class="badge" id="callsCountBadge">0</span></h3>
+          <p class="desc">录音文件保存在本机 <code>data/calls/</code> 目录（8 kHz PCM WAV），仅存本地不上传。</p>
+          <div id="callsHistoryList">
+            <div style="color:var(--muted);font-size:13px;">暂无通话记录。保持 VoWiFi 在线即可接收来电并自动录音。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: WI-FI CALLING ACTIVATION WIZARD -->
   <div class="view" id="view-wizard">
     <div class="page-scroll">
       <div class="page-container">
@@ -447,9 +586,244 @@ const app = {
   composingNew: false,
   search: '',
   knownIds: new Set(),
+  knownCallIds: new Set(),
+  lastCallsSig: '',
   initialLoaded: false,
   notifyEnabled: false,
+  lastCallState: 'idle',
+  callActiveSince: 0,
 };
+
+// Web Audio 8 kHz PCM live speaker + ringtone + optional mic uplink
+const callAudio = {
+  ctx: null,
+  gain: null,
+  abortCtrl: null,
+  streaming: false,
+  nextPlayTime: 0,
+  ringTimer: null,
+  micStream: null,
+  micNode: null,
+  micActive: false,
+  micBuf: [],
+};
+
+function ensureAudioContext() {
+  if (!callAudio.ctx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    callAudio.ctx = new AudioCtx();
+    callAudio.gain = callAudio.ctx.createGain();
+    callAudio.gain.gain.value = 1.25;
+    callAudio.gain.connect(callAudio.ctx.destination);
+  }
+  if (callAudio.ctx.state === 'suspended') {
+    callAudio.ctx.resume().catch(() => {});
+  }
+  return callAudio.ctx;
+}
+
+function playTone(freq1, freq2, durationSec) {
+  try {
+    const ctx = ensureAudioContext();
+    if (ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+    g.connect(ctx.destination);
+    [freq1, freq2].forEach((f) => {
+      if (!f) return;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      osc.connect(g);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.02);
+    });
+  } catch {}
+}
+
+function startRingtone() {
+  if (callAudio.ringTimer) return;
+  const ringOnce = () => {
+    playTone(440, 480, 0.35);
+    setTimeout(() => { if (callAudio.ringTimer) playTone(440, 480, 0.35); }, 450);
+  };
+  ringOnce();
+  callAudio.ringTimer = setInterval(ringOnce, 2600);
+}
+
+function stopRingtone() {
+  if (callAudio.ringTimer) {
+    clearInterval(callAudio.ringTimer);
+    callAudio.ringTimer = null;
+  }
+}
+
+async function startSpeakerStream() {
+  ensureAudioContext();
+  if (callAudio.streaming) return;
+  callAudio.streaming = true;
+  callAudio.nextPlayTime = 0;
+  callAudio.abortCtrl = new AbortController();
+  updateAudioButtons();
+  try {
+    const resp = await fetch('/api/call/audio', { signal: callAudio.abortCtrl.signal });
+    if (!resp.ok || !resp.body) throw new Error('音频流连接失败');
+    const reader = resp.body.getReader();
+    let carry = null;
+    while (callAudio.streaming) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (!value || value.length === 0) continue;
+      let bytes = value;
+      if (carry !== null) {
+        const merged = new Uint8Array(1 + value.length);
+        merged[0] = carry;
+        merged.set(value, 1);
+        bytes = merged;
+        carry = null;
+      }
+      if (bytes.length % 2 === 1) {
+        carry = bytes[bytes.length - 1];
+        bytes = bytes.subarray(0, bytes.length - 1);
+      }
+      const nSamples = bytes.length / 2;
+      if (nSamples === 0) continue;
+
+      const floatData = new Float32Array(nSamples);
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let sumSq = 0;
+      for (let i = 0; i < nSamples; i++) {
+        const s = dv.getInt16(i * 2, true) / 32768.0;
+        floatData[i] = s;
+        sumSq += s * s;
+      }
+      const rms = Math.sqrt(sumSq / nSamples);
+      const pct = Math.min(100, Math.round(rms * 350));
+      const bar = $('callAudioLevel');
+      if (bar) bar.style.width = pct + '%';
+
+      const ctx = callAudio.ctx;
+      if (ctx && ctx.state === 'running') {
+        const audioBuf = ctx.createBuffer(1, nSamples, 8000);
+        audioBuf.getChannelData(0).set(floatData);
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(callAudio.gain);
+        const now = ctx.currentTime;
+        if (callAudio.nextPlayTime < now + 0.015) {
+          callAudio.nextPlayTime = now + 0.06;
+        } else if (callAudio.nextPlayTime > now + 0.40) {
+          callAudio.nextPlayTime = now + 0.08;
+        }
+        src.start(callAudio.nextPlayTime);
+        callAudio.nextPlayTime += audioBuf.duration;
+      }
+    }
+  } catch (e) {
+    if (e && e.name !== 'AbortError') {
+      console.warn('call audio stream ended:', e);
+    }
+  } finally {
+    callAudio.streaming = false;
+    callAudio.abortCtrl = null;
+    const bar = $('callAudioLevel');
+    if (bar) bar.style.width = '0%';
+    updateAudioButtons();
+  }
+}
+
+function stopSpeakerStream() {
+  callAudio.streaming = false;
+  if (callAudio.abortCtrl) {
+    try { callAudio.abortCtrl.abort(); } catch {}
+    callAudio.abortCtrl = null;
+  }
+  callAudio.nextPlayTime = 0;
+  updateAudioButtons();
+}
+
+async function startMicUplink() {
+  if (callAudio.micActive) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('当前浏览器不支持麦克风采集');
+    return;
+  }
+  try {
+    const ctx = ensureAudioContext();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    const source = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    const ratio = ctx.sampleRate / 8000;
+    let carrySamples = [];
+    proc.onaudioprocess = (ev) => {
+      if (!callAudio.micActive) return;
+      const input = ev.inputBuffer.getChannelData(0);
+      const outLen = Math.floor(input.length / ratio);
+      for (let i = 0; i < outLen; i++) {
+        const idx = Math.floor(i * ratio);
+        const clamped = Math.max(-1, Math.min(1, input[idx]));
+        carrySamples.push(clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767));
+      }
+      // Send in 100ms chunks (800 samples = 1600 bytes = 5 x 20ms frames)
+      while (carrySamples.length >= 800) {
+        const chunk = carrySamples.splice(0, 800);
+        const buf = new ArrayBuffer(chunk.length * 2);
+        const dv = new DataView(buf);
+        for (let i = 0; i < chunk.length; i++) dv.setInt16(i * 2, chunk[i], true);
+        fetch('/api/call/uplink', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: buf,
+        }).catch(() => {});
+      }
+    };
+    const silentOut = ctx.createGain();
+    silentOut.gain.value = 0;
+    source.connect(proc);
+    proc.connect(silentOut);
+    silentOut.connect(ctx.destination);
+    callAudio.micStream = stream;
+    callAudio.micNode = { source, proc, silentOut };
+    callAudio.micActive = true;
+    updateAudioButtons();
+    showToast('麦克风已开启');
+  } catch (e) {
+    showToast('无法开启麦克风: ' + (e.message || e));
+  }
+}
+
+function stopMicUplink() {
+  callAudio.micActive = false;
+  if (callAudio.micNode) {
+    try { callAudio.micNode.proc.disconnect(); } catch {}
+    try { callAudio.micNode.source.disconnect(); } catch {}
+    try { callAudio.micNode.silentOut.disconnect(); } catch {}
+    callAudio.micNode = null;
+  }
+  if (callAudio.micStream) {
+    callAudio.micStream.getTracks().forEach((t) => t.stop());
+    callAudio.micStream = null;
+  }
+  updateAudioButtons();
+}
+
+function updateAudioButtons() {
+  const spk = $('speakerBtn');
+  if (spk) {
+    spk.textContent = callAudio.streaming ? '🔊 扬声器已开' : '🔇 开启扬声器';
+    spk.className = callAudio.streaming ? 'btn primary' : 'btn';
+  }
+  const mic = $('micBtn');
+  if (mic) {
+    mic.textContent = callAudio.micActive ? '🎙️ 麦克风已开' : '🎙️ 开启麦克风';
+    mic.className = callAudio.micActive ? 'btn primary' : 'btn';
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -756,10 +1130,188 @@ function renderLogs() {
   drawer.scrollTop = drawer.scrollHeight;
 }
 
+function formatDuration(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function renderCalls() {
+  const d = app.data;
+  if (!d) return;
+  const st = d.status || {};
+  const call = st.call || {};
+  const callState = call.state || 'idle';
+  const callReady = !!st.call_ready;
+  const liveStates = ['incoming', 'outgoing', 'early', 'connecting', 'active', 'cancelling'];
+  const isLive = liveStates.includes(callState);
+
+  // Update Calls tab badge
+  const tabBtn = $('callsTabBtn');
+  const callsList = d.calls || [];
+  if (callState === 'incoming') {
+    tabBtn.textContent = '📞 来电中!';
+  } else if (isLive) {
+    tabBtn.textContent = '📞 通话中';
+  } else {
+    tabBtn.textContent = callsList.length ? `语音通话 (${callsList.length})` : '语音通话';
+  }
+
+  // Handle state transitions
+  const prev = app.lastCallState;
+  if (callState !== prev) {
+    app.lastCallState = callState;
+    if (callState === 'incoming') {
+      startRingtone();
+      document.title = `📞 来电: ${call.peer || '未知号码'} — KardFi`;
+      showToast(`收到 VoWiFi 来电: ${call.peer || '未知号码'}`);
+      if (app.notifyEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        new Notification(`KardFi 来电 · ${call.peer || '未知号码'}`, {
+          body: '请点击 KardFi 页面顶部的「接听并播放语音」按钮接听通话',
+        });
+      }
+    } else {
+      stopRingtone();
+      document.title = 'KardFi — Cross-Platform SIM / eSIM VoWiFi Client';
+    }
+    if (callState === 'active' || callState === 'early') {
+      if (!app.callActiveSince) app.callActiveSince = Date.now();
+    }
+    if (!isLive) {
+      app.callActiveSince = 0;
+      stopSpeakerStream();
+      stopMicUplink();
+      $('dtmfPad').classList.remove('show');
+    }
+  }
+
+  // Global Call Banner
+  const banner = $('callBanner');
+  if (isLive) {
+    banner.classList.add('show');
+    banner.classList.toggle('ringing', callState === 'incoming');
+    $('callPeer').textContent = call.peer || '未知号码';
+    const stateLabels = {
+      incoming: '来电响铃中 — 点击右侧接听并播放语音',
+      outgoing: '正在呼叫对方...',
+      early: '彩铃 / 早期媒体',
+      connecting: '正在建立语音通道...',
+      active: '通话中（自动录音中）',
+      cancelling: '正在挂断...',
+    };
+    const rx = call.rtp_received || 0;
+    const tx = call.rtp_transmitted || 0;
+    let label = stateLabels[callState] || callState;
+    if (callState === 'active' || callState === 'early') {
+      label += ` · RTP 收:${rx} / 发:${tx}`;
+    }
+    $('callStateLabel').textContent = label;
+    const codecBadge = $('callCodecBadge');
+    if (call.codec) {
+      codecBadge.style.display = 'inline-block';
+      codecBadge.textContent = call.codec;
+    } else {
+      codecBadge.style.display = 'none';
+    }
+    const isIncoming = callState === 'incoming';
+    $('answerCallBtn').style.display = isIncoming ? 'inline-block' : 'none';
+    $('rejectCallBtn').style.display = isIncoming ? 'inline-block' : 'none';
+    $('speakerBtn').style.display = !isIncoming ? 'inline-block' : 'none';
+    $('micBtn').style.display = !isIncoming ? 'inline-block' : 'none';
+    $('dtmfToggleBtn').style.display = callState === 'active' ? 'inline-block' : 'none';
+    $('hangupCallBtn').style.display = !isIncoming ? 'inline-block' : 'none';
+    $('callMeterWrap').style.display = !isIncoming ? 'inline-block' : 'none';
+    updateAudioButtons();
+  } else {
+    banner.classList.remove('show', 'ringing');
+  }
+
+  // Calls Tab: Readiness card
+  const msisdn = st.msisdn || '';
+  const carrier = st.carrier || '-';
+  $('dialBtn').disabled = !callReady || isLive;
+  $('callReadyBox').innerHTML = `
+    <div class="diag-kv">
+      <div class="diag-k">语音通道状态</div>
+      <div class="diag-v">${callReady ? '✅ 已就绪（可接听来电 / 主动拨号）' : '⏳ 未就绪（请先连接 VoWiFi）'}</div>
+      <div class="diag-k">本机号码 / 运营商</div>
+      <div class="diag-v">${escapeHtml(msisdn || '等待注册')} · ${escapeHtml(carrier)}</div>
+      <div class="diag-k">自动录音</div>
+      <div class="diag-v">已开启（8 kHz PCM WAV，接听通话后自动保存，便于回听语音验证码）</div>
+    </div>`;
+
+  // Calls Tab: History list (only rebuild DOM when calls list changes so <audio> playback is never interrupted)
+  $('callsCountBadge').textContent = String(callsList.length);
+  const callsSig = JSON.stringify(callsList);
+  if (callsSig === app.lastCallsSig) return;
+  app.lastCallsSig = callsSig;
+  const histEl = $('callsHistoryList');
+  if (!callsList.length) {
+    histEl.innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:6px;">暂无通话记录。保持 VoWiFi 在线即可接收来电并自动录音。</div>';
+    return;
+  }
+  const outcomeMap = {
+    answered: { label: '已接听', cls: 'enabled' },
+    missed: { label: '未接来电', cls: 'missed' },
+    rejected: { label: '已拒接', cls: 'missed' },
+    failed: { label: '呼叫失败', cls: 'missed' },
+    ended: { label: '已结束', cls: '' },
+  };
+  histEl.innerHTML = '';
+  for (const c of callsList) {
+    const om = outcomeMap[c.outcome] || { label: c.outcome || '已结束', cls: '' };
+    const dirLabel = c.direction === 'outgoing' ? '↗ 呼出' : '↙ 呼入';
+    const row = document.createElement('div');
+    row.className = 'call-record-row';
+    const recUrl = c.recording_file ? `/api/call/recordings/${encodeURIComponent(c.recording_file)}` : '';
+    row.innerHTML = `
+      <div class="call-record-top">
+        <div>
+          <span style="font-weight:700;font-size:14.5px;font-family:ui-monospace,monospace;">${escapeHtml(c.peer || '未知号码')}</span>
+          <span class="badge" style="margin-left:6px;">${dirLabel}</span>
+          <span class="badge ${om.cls}" style="margin-left:4px;">${om.label}</span>
+          ${c.codec ? `<span class="badge" style="margin-left:4px;">${escapeHtml(c.codec)}</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);">
+          <span>${formatTime(c.started_at)}</span>
+          ${c.duration_sec > 0 ? `<span>· 时长 ${formatDuration(c.duration_sec)}</span>` : ''}
+          ${c.peer ? `<button class="btn" style="padding:3px 9px;font-size:12px;" data-dial="${escapeHtml(c.peer)}">回拨</button>` : ''}
+        </div>
+      </div>
+      ${c.error ? `<div style="font-size:12px;color:var(--red);">原因: ${escapeHtml(c.error)}</div>` : ''}
+      ${recUrl ? `
+        <div class="call-record-audio">
+          <audio controls preload="metadata" src="${recUrl}"></audio>
+          <a class="btn" style="text-decoration:none;font-size:12px;padding:5px 10px;" href="${recUrl}" download="${escapeHtml(c.recording_file)}">下载 WAV</a>
+        </div>` : ''}`;
+    const dialBack = row.querySelector('[data-dial]');
+    if (dialBack) {
+      dialBack.onclick = () => {
+        $('dialPeerInput').value = c.peer;
+        doDial(c.peer);
+      };
+    }
+    histEl.appendChild(row);
+  }
+}
+
+setInterval(() => {
+  const el = $('callTimerLabel');
+  if (!el) return;
+  if (app.callActiveSince > 0) {
+    el.textContent = formatDuration((Date.now() - app.callActiveSince) / 1000);
+  } else {
+    el.textContent = '';
+  }
+}, 500);
+
 function applyState(data) {
   const msgs = data?.messages || [];
+  const calls = data?.calls || [];
   if (!app.initialLoaded) {
     for (const m of msgs) app.knownIds.add(m.id);
+    for (const c of calls) app.knownCallIds.add(c.id);
   } else {
     for (const m of msgs) {
       if (!app.knownIds.has(m.id)) {
@@ -773,9 +1325,18 @@ function applyState(data) {
         }
       }
     }
+    for (const c of calls) {
+      if (!app.knownCallIds.has(c.id)) {
+        app.knownCallIds.add(c.id);
+        if (c.recording_file) {
+          showToast(`通话已结束，录音已保存到「语音通话」标签页`);
+        }
+      }
+    }
   }
   app.data = data;
   renderStatus();
+  renderCalls();
   renderInbox();
   renderWizardAndSettings();
   renderLogs();
@@ -915,6 +1476,99 @@ async function handleSend() {
 $('sendBtn').onclick = handleSend;
 $('msgInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+});
+
+// Voice Call Controls
+async function doDial(peerOverride) {
+  const peer = (peerOverride !== undefined ? peerOverride : $('dialPeerInput').value).trim();
+  if (!peer) return showToast('请输入要拨打的号码');
+  ensureAudioContext();
+  startSpeakerStream();
+  const res = await fetch('/api/call/dial', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ peer }),
+  });
+  const out = await res.json();
+  if (!res.ok) {
+    stopSpeakerStream();
+    showToast('呼叫失败: ' + (out.error || '请确认 VoWiFi 已连接'));
+  } else {
+    showToast(`正在呼叫 ${peer}...`);
+  }
+}
+
+$('dialBtn').onclick = () => doDial();
+$('dialPeerInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); doDial(); }
+});
+
+$('testSpeakerBtn').onclick = () => {
+  ensureAudioContext();
+  playTone(523.25, 659.25, 0.25);
+  setTimeout(() => playTone(659.25, 783.99, 0.3), 220);
+  showToast('扬声器音频通道已解锁！来电时将自动响铃并支持一键收听');
+};
+
+$('answerCallBtn').onclick = async () => {
+  stopRingtone();
+  ensureAudioContext();
+  startSpeakerStream();
+  const res = await fetch('/api/call/answer', { method: 'POST' });
+  const out = await res.json();
+  if (!res.ok) {
+    stopSpeakerStream();
+    showToast('接听失败: ' + (out.error || '未知错误'));
+  } else {
+    showToast('已接听，正在播放来电语音并自动录音...');
+  }
+};
+
+$('rejectCallBtn').onclick = async () => {
+  stopRingtone();
+  const res = await fetch('/api/call/reject', { method: 'POST' });
+  const out = await res.json();
+  if (!res.ok) showToast('拒接失败: ' + (out.error || ''));
+  else showToast('已拒接来电');
+};
+
+$('hangupCallBtn').onclick = async () => {
+  stopRingtone();
+  stopSpeakerStream();
+  stopMicUplink();
+  const res = await fetch('/api/call/hangup', { method: 'POST' });
+  const out = await res.json();
+  if (!res.ok) showToast('挂断失败: ' + (out.error || ''));
+  else showToast('已挂断通话');
+};
+
+$('speakerBtn').onclick = () => {
+  if (callAudio.streaming) stopSpeakerStream();
+  else startSpeakerStream();
+};
+
+$('micBtn').onclick = () => {
+  if (callAudio.micActive) stopMicUplink();
+  else startMicUplink();
+};
+
+$('dtmfToggleBtn').onclick = () => {
+  $('dtmfPad').classList.toggle('show');
+};
+
+document.querySelectorAll('.dtmf-key').forEach((btn) => {
+  btn.onclick = async () => {
+    const digit = btn.dataset.digit;
+    playTone(697, 1209, 0.1);
+    const res = await fetch('/api/call/dtmf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ digit }),
+    });
+    const out = await res.json();
+    if (!res.ok) showToast('发送 DTMF 失败: ' + (out.error || ''));
+    else showToast(`已发送按键: ${digit}`);
+  };
 });
 
 $('loadEsimBtn').onclick = async () => {

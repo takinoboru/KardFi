@@ -22,6 +22,9 @@
 - **Modern Local Web GUI（现代 macOS 风格本地 Web 界面）**
   - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
   - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、系统桌面通知、Webhook 转发（可对接 Telegram / Bark / 企业微信等）。
+- **VoWiFi Voice Calls & Auto-Recording（VoWiFi 实时语音通话与自动录音回放）**
+  - 接通 `mobilecore` 语音 PCM/RTP 通道：支持全局来电横幅、桌面通知与铃声、一键接听/拒接/挂断、DTMF 拨号盘、主动拨号及浏览器扬声器实时播放（Web Audio 8 kHz PCM）与可选麦克风上行。
+  - **自动 WAV 录音**：每次接听通话均自动保存本地 `data/calls/*.wav`，可在网页内反复回放或下载（接收语音验证码不再担心没听清）。
 - **Optional eSIM Profile Switch & Download（可选集成 `lpac` 小白卡切卡/写卡）**
   - 自动检测本机 `lpac`（或 EasyLPAC 内置 `lpac`），在同一界面完成小白卡内多张 eSIM 切换、自动释放/重连 VoWiFi 及 `LPA:1$...` 下载写入。
 
@@ -78,8 +81,8 @@ sudo systemctl enable --now pcscd
 - [x] Wi-Fi Calling 激活向导（IP / STUN UDP / ePDG DNS 一键体检 + 单卡代理）
 - [x] 多卡 ICCID 分组收件箱 + 长短信合并 + OTP 一键复制 + Webhook 推送
 - [x] 集成 `lpac` 实现小白卡 eSIM 列表切换与写卡
-- [ ] **v0.2**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
-- [ ] **v0.3**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器 WebRTC 接听/拨打 VoWiFi 电话
+- [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键与自动 WAV 录音回放
+- [ ] **v0.3**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）
 - [ ] **v0.4**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
 
 ---
