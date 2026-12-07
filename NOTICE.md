@@ -14,3 +14,7 @@ licenses and notices are preserved in their respective directories:
 3. **Carrier Profile Data** (`./mobilecore/internal/vowifi/carrier/data`)
    - License: MIT License
    - See `mobilecore/internal/vowifi/carrier/data/LICENSE`.
+
+4. **`goamr-nb`** (`github.com/VoiceBlender/goamr-nb`)
+   - Pure-Go 3GPP TS 26.090 / RFC 4867 AMR-NB codec
+   - License: Apache License 2.0

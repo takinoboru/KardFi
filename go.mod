@@ -15,6 +15,7 @@ require (
 
 require (
 	github.com/1239t/swu-go v0.0.1 // indirect
+	github.com/VoiceBlender/goamr-nb v1.1.0 // indirect
 	github.com/emiago/sipgo v1.5.0 // indirect
 	github.com/gobwas/httphead v0.1.0 // indirect
 	github.com/gobwas/pool v0.2.1 // indirect

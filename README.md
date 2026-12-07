@@ -25,7 +25,7 @@
   - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
   - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、系统桌面通知、Webhook 转发（可对接 Telegram / Bark / 企业微信等）。
 - **VoWiFi Voice Calls, Auto-Recording & Speech-to-Text（VoWiFi 实时语音通话、自动录音与离线语音转文字）**
-  - 接通 `mobilecore` 语音 PCM/RTP 通道：支持全局来电横幅、桌面通知与铃声、一键接听/拒接/挂断、DTMF 拨号盘、主动拨号及浏览器扬声器实时播放（Web Audio 8 kHz PCM）与可选麦克风上行。
+  - 接通 `mobilecore` 语音 PCM/RTP 通道：内置**纯 Go 零 CGO 的 G.711 PCMA 与 AMR-NB（RFC 4867）语音编解码器**（macOS / Windows / Linux 全平台免 C 库依赖，兼容 DITO / Smart / VOXI / giffgaff / O2 / EE 等纯 4G/5G IMS 运营商）；支持全局来电横幅、桌面通知与铃声、一键接听/拒接/挂断、DTMF 拨号盘、主动拨号及浏览器扬声器实时播放与可选麦克风上行。
   - **自动 WAV 录音**：每次通话均自动保存本地 `data/calls/*.wav`，可在网页内反复回放或下载。
   - **语音识别转文字（STT）+ 自动提取语音验证码**：支持本地离线 `whisper.cpp`（`whisper-cli` + `ggml-base.bin`，Apple Silicon Metal GPU 亚秒级转写）以及任意 OpenAI 兼容语音 API（Groq / 硅基流动 / OpenAI / 自建 Whisper），自动将英文/中文语音播报转为文字并提取数字验证码一键复制。
   - **USSD over IMS（USSI，3GPP TS 24.390）交互菜单**：支持在网页端直接发送 `*123#` 等 USSD 代码并进行多步菜单回复（查询余额、订购套餐、保号等），实测兼容 Smart 菲律宾等华为 ATS / 3GPP USSI 运营商。

@@ -122,12 +122,11 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.4.2）
-          - **新增原生 AI 智能体 MCP（Model Context Protocol）服务端**：
-            - 同时支持 **Stdio 桥接模式（`kardfi --mcp`）** 与 **Streamable HTTP 端点（`http://127.0.0.1:8765/mcp`，遵循 MCP `2025-03-26` 规范并含本机 Origin 防护）**，与网页端共享同一 USB 读卡器会话零冲突
-            - 提供 **20 个操作工具 + 3 个只读资源**：状态查询、连接/断开 VoWiFi、网络体检、收发短信、**`kardfi_wait_for_otp` 阻塞等待新验证码**（事件驱动秒级唤醒）、语音通话/接听/DTMF/离线 STT 转写、3GPP TS 24.390 USSD 菜单交互、eSIM 列表与切卡、GSMA TS.43 E911 检测
-            - 在「eSIM 与设置」页签新增 4 语言适配的 **AI 智能体接入 (MCP)** 配置卡片，支持一键复制 Stdio / HTTP 配置 JSON
-          - **包含 v0.2–v0.4.1 全套能力**：简体中文 / 繁體中文 / English / 日本語 4 语言界面、GSMA TS.43 E911、VoWiFi 双向短信、实时语音通话与离线 STT、USSD (`*123#`) 与跨平台开箱即用安装包
+          ### 更新内容（v0.4.3）
+          - **新增全平台纯 Go 零 CGO AMR-NB（3GPP TS 26.090 / RFC 4867）语音编解码器**：
+            - 通过接入纯 Go `goamr-nb` 替代平台受限的 stub，使 **macOS（Apple Silicon & Intel）、Windows x64（零 CGO）、Linux x64** 全部默认支持 **PCMA + AMR-NB** 双向语音编解码，彻底解决 DITO PH、giffgaff / O2、CTExcel / EE 等拒绝纯 PCMA 提案的运营商呼出/呼入报 **`SIP 488 Not Acceptable Here`** 的问题
+            - 实测 DITO 菲律宾（`515-66`）eSIM VoWiFi 3 秒秒连、双向短信、USSD (`*185#`) 与 AMR-NB 语音通话（`185` 零解码错误 + 本地 Whisper 转写）全功能跑通
+          - **包含 v0.2–v0.4.2 全套能力**：原生 MCP 智能体服务端（`kardfi --mcp` & `/mcp` 20 个工具）、4 语言完整界面（简中/繁中/English/日本語）、GSMA TS.43 E911、VoWiFi 双向短信/语音/自动 WAV 录音/离线 STT、USSD 与跨平台安装包
           EOF
       - uses: softprops/action-gh-release@v2
         with:

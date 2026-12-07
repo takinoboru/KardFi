@@ -1,3 +1,5 @@
+github.com/VoiceBlender/goamr-nb v1.1.0 h1:gyvPfSZRbIFSIBj6ta8bystjTjokmkehwd+RKP/EZfw=
+github.com/VoiceBlender/goamr-nb v1.1.0/go.mod h1:Eb6MpLAXDAC2TvwdEzNL6rXfcNmIJll8NBUjoAqpRaY=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
