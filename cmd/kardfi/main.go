@@ -29,7 +29,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.2.1"
+const appVersion = "0.2.2"
 
 type LogEntry struct {
 	Time    string `json:"time"`

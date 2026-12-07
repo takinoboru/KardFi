@@ -122,13 +122,12 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.2.1）
-          - **新增通话录音语音识别转文字（STT）与语音验证码提取**：
-            - **本地离线模式（零隐私上传）**：自动检测本机 `whisper-cli`（`whisper.cpp`，macOS 可 `brew install whisper-cpp`）与 `data/models/ggml-*.bin` 模型，Apple Silicon Metal GPU 实测 15–28 秒通话仅 ~0.6 秒完成转写
-            - **云端 / 自建 API 模式（全平台免装依赖）**：支持任意 OpenAI 兼容 `/v1/audio/transcriptions` 接口（Groq Whisper / 硅基流动 SenseVoice / OpenAI / 本地 Whisper Server）
-            - **通话结束自动转写 & 语音验证码一键复制**：支持自动将 `five four one six five` 或间隔播报的数字识别为验证码并提供一键复制，转写结果持久化保存在本地通话记录中
-          - **实时语音优化**：修复通话横幅实时绿色语音电平条渲染，并在实时 PCM 音频流添加 `X-Content-Type-Options: nosniff` 防浏览器缓冲延迟
-          - **完整 VoWiFi 语音与短信能力**：支持来电弹窗、一键接听/拒接/挂断/拨号/DTMF 拨号盘、浏览器实时扬声器与麦克风、自动 WAV 录音回放及跨平台一键启动（macOS `KardFi.app` / Windows `KardFi.exe` / Linux `kardfi`）
+          ### 更新内容（v0.2.2）
+          - **修复无 ISIM 卡（如 Smart 菲律宾）发送短信与回执 `RP-ACK` 报 `SIP 403` 的严重问题**：
+            - `imscore/sms_runtime.go` 在构造 SIP `MESSAGE` 时改为使用 IMS 注册返回的 `P-Associated-URI` 号码身份（`From` / `P-Preferred-Identity`），与语音通话逻辑保持一致
+            - 彻底解决 Smart 菲律宾双向短信发不出、以及因 `RP-ACK` 失败导致运营商 SMSC 队列卡住后续来信的问题
+            - 增强 SMS 拒收报错信息，完整展示 SIP Reason 短语
+          - **包含 v0.2.x 全部新能力**：VoWiFi 实时语音通话（来电弹窗、接听/拒接/挂断/拨号/DTMF）、自动 WAV 录音回放、本地离线 `whisper.cpp` 与 OpenAI 兼容 API 语音转文字（STT）
           EOF
       - uses: softprops/action-gh-release@v2
         with:

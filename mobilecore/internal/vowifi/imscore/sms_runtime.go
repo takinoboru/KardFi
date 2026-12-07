@@ -63,19 +63,22 @@ func (s *Service) sendSMSOnRegisteredTransport(ctx context.Context, peer, conten
 			unsubscribe()
 			return messaging.SendOutcome{}, fmt.Errorf("imscore: send SMS part %d: %w", i+1, err)
 		}
-		code, err := waitFinalSIPResponse(ctx, responses)
+		code, reason, err := waitFinalSIPResponse(ctx, responses)
 		unsubscribe()
 		if err != nil {
 			return messaging.SendOutcome{}, fmt.Errorf("imscore: SMS part %d response: %w", i+1, err)
 		}
 		if code < 200 || code >= 300 {
+			if reason != "" {
+				return messaging.SendOutcome{}, fmt.Errorf("imscore: SMS part %d rejected with SIP %d %s", i+1, code, reason)
+			}
 			return messaging.SendOutcome{}, fmt.Errorf("imscore: SMS part %d rejected with SIP %d", i+1, code)
 		}
 	}
 	return messaging.SendOutcome{MessageID: messageID, PartsTotal: len(parts), DeliveryState: "accepted"}, nil
 }
 
-func waitFinalSIPResponse(ctx context.Context, responses <-chan *sip.Response) (int, error) {
+func waitFinalSIPResponse(ctx context.Context, responses <-chan *sip.Response) (int, string, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -84,18 +87,36 @@ func waitFinalSIPResponse(ctx context.Context, responses <-chan *sip.Response) (
 	for {
 		select {
 		case <-ctx.Done():
-			return 0, ctx.Err()
+			return 0, "", ctx.Err()
 		case <-timer.C:
-			return 0, fmt.Errorf("timeout")
+			return 0, "", fmt.Errorf("timeout")
 		case response, ok := <-responses:
 			if !ok {
-				return 0, fmt.Errorf("transport closed")
+				return 0, "", fmt.Errorf("transport closed")
 			}
 			if response != nil && response.StatusCode >= 200 {
-				return response.StatusCode, nil
+				return response.StatusCode, strings.TrimSpace(response.Reason), nil
 			}
 		}
 	}
+}
+
+func (s *Service) originatingSMSIdentities() (fromURI, preferredIdentity string) {
+	if s != nil {
+		number := strings.TrimSpace(s.registeredMSISDN)
+		if strings.HasPrefix(number, "+") {
+			domain := strings.TrimSpace(s.cfg.HomeDomain)
+			if domain == "" {
+				domain = strings.TrimSpace(s.cfg.Realm)
+			}
+			if domain != "" {
+				return "sip:" + number + "@" + domain + ";user=phone", "tel:" + number
+			}
+		}
+		fallback := strings.TrimSpace(s.cfg.PublicURI)
+		return fallback, fallback
+	}
+	return "", ""
 }
 
 func (s *Service) buildSMSMessage(peer, callID string, cseq uint32, body []byte) ([]byte, error) {
@@ -111,9 +132,10 @@ func (s *Service) buildSMSMessage(peer, callID string, cseq uint32, body []byte)
 		return nil, fmt.Errorf("imscore: invalid SMSC target: %w", err)
 	}
 	localPort := s.transportRuntime.policy.LocalPortC
+	fromURI, preferredIdentity := s.originatingSMSIdentities()
 	req := sip.NewRequest(sip.MESSAGE, uri)
 	req.AppendHeader(sip.NewHeader("Via", fmt.Sprintf("SIP/2.0/%s %s;branch=%s", strings.ToUpper(registerTransportName(s.cfg, "")), formatRegisterViaHost(s.cfg.LocalIP, localPort), sip.GenerateBranchN(16))))
-	req.AppendHeader(sip.NewHeader("From", "<"+s.cfg.PublicURI+">;tag="+sip.GenerateTagN(16)))
+	req.AppendHeader(sip.NewHeader("From", "<"+fromURI+">;tag="+sip.GenerateTagN(16)))
 	req.AppendHeader(sip.NewHeader("To", "<"+target+">"))
 	req.AppendHeader(sip.NewHeader("Call-ID", callID))
 	req.AppendHeader(sip.NewHeader("CSeq", fmt.Sprintf("%d MESSAGE", cseq)))
@@ -124,7 +146,7 @@ func (s *Service) buildSMSMessage(peer, callID string, cseq uint32, body []byte)
 		req.AppendHeader(sip.NewHeader("Require", "sec-agree"))
 		req.AppendHeader(sip.NewHeader("Proxy-Require", "sec-agree"))
 	}
-	req.AppendHeader(sip.NewHeader("P-Preferred-Identity", "<"+s.cfg.PublicURI+">"))
+	req.AppendHeader(sip.NewHeader("P-Preferred-Identity", "<"+preferredIdentity+">"))
 	if pani := effectivePANI(s.cfg.Template); pani != "" {
 		req.AppendHeader(sip.NewHeader("P-Access-Network-Info", pani))
 	}
