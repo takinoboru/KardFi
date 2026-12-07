@@ -21,28 +21,28 @@ jobs:
             cgo: "1"
             cflags: ""
             ldflags: ""
-            artifact: kardfi-darwin-arm64
+            pkg_name: KardFi-macOS-AppleSilicon.zip
           - os: macos-latest
             goos: darwin
             goarch: amd64
             cgo: "1"
             cflags: "-arch x86_64"
             ldflags: "-arch x86_64"
-            artifact: kardfi-darwin-amd64
+            pkg_name: KardFi-macOS-Intel.zip
           - os: ubuntu-latest
             goos: linux
             goarch: amd64
             cgo: "1"
             cflags: ""
             ldflags: ""
-            artifact: kardfi-linux-amd64
+            pkg_name: KardFi-Linux-x64.tar.gz
           - os: ubuntu-latest
             goos: windows
             goarch: amd64
             cgo: "0"
             cflags: ""
             ldflags: ""
-            artifact: kardfi-windows-amd64.exe
+            pkg_name: KardFi-Windows-x64.zip
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -56,7 +56,7 @@ jobs:
         if: matrix.goos == 'linux'
         run: sudo apt-get update && sudo apt-get install -y libpcsclite-dev pkg-config
 
-      - name: Build KardFi
+      - name: Build and Package KardFi
         env:
           CGO_ENABLED: ${{ matrix.cgo }}
           GOOS: ${{ matrix.goos }}
@@ -64,13 +64,33 @@ jobs:
           CGO_CFLAGS: ${{ matrix.cflags }}
           CGO_LDFLAGS: ${{ matrix.ldflags }}
         run: |
-          mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o "dist/${{ matrix.artifact }}" ./cmd/kardfi
+          mkdir -p dist stage
+          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION:-0.1.1}"
+
+          if [ "$GOOS" = "darwin" ]; then
+            go build -trimpath -ldflags="-s -w" -o stage/kardfi ./cmd/kardfi
+            chmod +x scripts/package_macos_app.sh
+            ./scripts/package_macos_app.sh stage/kardfi stage/pkg "$VERSION"
+            (cd stage/pkg && zip -qry "../../dist/${{ matrix.pkg_name }}" KardFi.app 使用说明-macOS.txt)
+          elif [ "$GOOS" = "windows" ]; then
+            mkdir -p stage/pkg
+            go build -trimpath -ldflags="-s -w" -o stage/pkg/KardFi.exe ./cmd/kardfi
+            printf "KardFi Windows 使用说明\r\n======================\r\n1. 插入 USB PC/SC 智能卡读卡器（确保 Windows Smart Card 服务已启用）。\r\n2. 直接双击 KardFi.exe，会自动打开浏览器 http://127.0.0.1:8765 。\r\n3. 关闭窗口或在网页右上角点“退出”即可释放读卡器。\r\n" > stage/pkg/README-Windows.txt
+            (cd stage/pkg && zip -qr "../../dist/${{ matrix.pkg_name }}" KardFi.exe README-Windows.txt)
+          else
+            mkdir -p stage/pkg
+            go build -trimpath -ldflags="-s -w" -o stage/pkg/kardfi ./cmd/kardfi
+            chmod +x stage/pkg/kardfi
+            printf "KardFi Linux 使用说明\n====================\n1. 确保已安装并启动 pcscd：sudo apt install pcscd && sudo systemctl enable --now pcscd\n2. 运行 ./kardfi 即可自动打开 http://127.0.0.1:8765\n" > stage/pkg/README-Linux.txt
+            tar -czf "dist/${{ matrix.pkg_name }}" -C stage/pkg kardfi README-Linux.txt
+          fi
+          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: dist/${{ matrix.artifact }}
+          name: ${{ matrix.pkg_name }}
+          path: dist/${{ matrix.pkg_name }}
 
   release:
     needs: build
@@ -83,7 +103,31 @@ jobs:
           merge-multiple: true
       - name: Generate SHA256SUMS
         run: cd dist && sha256sum * > SHA256SUMS.txt
+      - name: Write Release Notes
+        run: |
+          cat > release_notes.md <<'EOF'
+          ## 下载与安装说明 / Download & Quick Start
+
+          请根据你的电脑系统下载对应的压缩包（**不要下载最下面的 Source code**）：
+
+          | 系统平台 | 下载文件 | 使用方式 |
+          |---|---|---|
+          | **macOS（M1 / M2 / M3 / M4 芯片）** | `KardFi-macOS-AppleSilicon.zip` | 解压得到 **`KardFi.app`**，双击自动打开浏览器 `http://127.0.0.1:8765` |
+          | **macOS（Intel 芯片）** | `KardFi-macOS-Intel.zip` | 解压得到 **`KardFi.app`**，双击自动打开浏览器 |
+          | **Windows 10 / 11（64位）** | `KardFi-Windows-x64.zip` | 解压后直接双击 **`KardFi.exe`**，自动打开浏览器 |
+          | **Linux（x86_64）** | `KardFi-Linux-x64.tar.gz` | `tar -xzf KardFi-Linux-x64.tar.gz && ./kardfi`（需启动 `pcscd`） |
+
+          ### macOS 首次打开提示“无法验证开发者 / 已损坏”怎么办？
+          由于个人开源项目未购买 Apple 付费公证签名，macOS 会拦截从浏览器下载的 `.app`。只需任选一种方式放行一次即可：
+          1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
+          2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
+
+          ### 更新内容
+          - 双击即可自动打开浏览器 `http://127.0.0.1:8765`（如已在运行则直接唤起页面，不会端口冲突）
+          - macOS 改为标准 `.app` 应用包（附 `使用说明-macOS.txt`），数据自动存放在系统应用目录
+          - 网页右上角新增 **退出** 按钮，可一键安全停止后台服务并释放 USB 读卡器
+          EOF
       - uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: release_notes.md
           files: dist/*

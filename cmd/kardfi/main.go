@@ -27,7 +27,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.1.0"
+const appVersion = "0.1.1"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -454,16 +454,51 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+func defaultDataDir() string {
+	// If ./data already exists (dev / portable mode), keep using it.
+	if st, err := os.Stat("./data"); err == nil && st.IsDir() {
+		return "./data"
+	}
+	if cfgDir, err := os.UserConfigDir(); err == nil && cfgDir != "" {
+		return cfgDir + string(os.PathSeparator) + "KardFi"
+	}
+	return "./data"
+}
+
+func isAlreadyRunning(addr string) bool {
+	client := &http.Client{Timeout: 800 * time.Millisecond}
+	resp, err := client.Get("http://" + addr + "/api/state")
+	if err != nil {
+		return false
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode == 200
+}
+
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "HTTP listen address")
-	dataDir := flag.String("data", "./data", "Directory for persistent card & SMS data")
+	dataDir := flag.String("data", "", "Directory for persistent card & SMS data (default: ./data if present, else OS app data dir)")
 	readerFlag := flag.String("reader", "", "Optional PC/SC reader name")
 	proxyFlag := flag.String("proxy", "", "Optional SOCKS5 proxy host:port")
 	autoConnect := flag.Bool("auto-connect", true, "Automatically connect VoWiFi on startup")
-	autoOpen := flag.Bool("open", false, "Open Web UI in default browser on startup")
+	autoOpen := flag.Bool("open", true, "Open Web UI in default browser on startup")
 	flag.Parse()
 
-	st, err := store.Open(*dataDir)
+	url := "http://" + *addr
+	if isAlreadyRunning(*addr) {
+		fmt.Printf("KardFi is already running at %s\n", url)
+		if *autoOpen {
+			openBrowser(url)
+		}
+		return
+	}
+
+	resolvedDataDir := strings.TrimSpace(*dataDir)
+	if resolvedDataDir == "" {
+		resolvedDataDir = defaultDataDir()
+	}
+
+	st, err := store.Open(resolvedDataDir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to open data store: %v\n", err)
 		os.Exit(1)
@@ -514,6 +549,20 @@ func main() {
 		}
 		_ = srv.Disconnect()
 		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+
+	mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+		go func() {
+			time.Sleep(250 * time.Millisecond)
+			fmt.Println("[KardFi] Quit requested from Web UI, releasing PC/SC reader...")
+			_ = srv.Disconnect()
+			os.Exit(0)
+		}()
 	})
 
 	mux.HandleFunc("/api/sms", func(w http.ResponseWriter, r *http.Request) {
@@ -745,7 +794,6 @@ func main() {
 		}()
 	}
 
-	url := "http://" + *addr
 	if *autoOpen {
 		go func() {
 			time.Sleep(600 * time.Millisecond)
@@ -753,7 +801,7 @@ func main() {
 		}()
 	}
 
-	fmt.Printf("KardFi v%s (%s/%s) running at %s\n", appVersion, runtime.GOOS, runtime.GOARCH, url)
+	fmt.Printf("KardFi v%s (%s/%s) running at %s (data: %s)\n", appVersion, runtime.GOOS, runtime.GOARCH, url, resolvedDataDir)
 	if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		fmt.Fprintf(os.Stderr, "HTTP server error: %v\n", err)
 		os.Exit(1)

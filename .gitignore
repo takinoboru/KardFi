@@ -4,7 +4,9 @@
 # Compiled binaries
 /kardfi
 /kardfi.exe
+/KardFi.app/
 /dist/
+/stage/
 
 # OS files
 .DS_Store

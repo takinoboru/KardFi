@@ -292,6 +292,7 @@
       <button class="btn" id="logsBtn">日志</button>
       <button class="btn primary" id="connectBtn">连接</button>
       <button class="btn danger" id="disconnectBtn" style="display:none">断开</button>
+      <button class="btn" id="quitBtn" title="停止后台服务并释放读卡器">退出</button>
     </div>
   </header>
 
@@ -802,6 +803,13 @@ $('connectBtn').onclick = doConnect;
 $('wizConnectBtn').onclick = doConnect;
 $('disconnectBtn').onclick = doDisconnect;
 $('wizDisconnectBtn').onclick = doDisconnect;
+$('quitBtn').onclick = async () => {
+  if (!confirm('确定退出 KardFi 后台服务并释放读卡器吗？')) return;
+  try { await fetch('/api/quit', { method: 'POST' }); } catch {}
+  showToast('KardFi 已退出，读卡器已释放，可关闭此页面');
+  $('statusDot').className = 'dot';
+  $('statusText').textContent = '服务已退出';
+};
 $('logsBtn').onclick = () => $('logsDrawer').classList.toggle('open');
 $('searchInput').oninput = (e) => { app.search = e.target.value; renderInbox(); };
 $('newMsgBtn').onclick = () => { app.composingNew = true; renderInbox(); $('recipientInput').focus(); };

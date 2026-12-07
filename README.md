@@ -29,28 +29,25 @@
 
 ## 🚀 Quick Start / 快速开始
 
-### 1. Run / 运行
-插上 USB 智能卡读卡器（插入实体 SIM 卡或写入了 eSIM 的小白卡），确保网络已具备目标运营商允许的出口节点（开启 TUN 模式或准备好 SOCKS5 代理端口）：
+### 1. Download & Run / 下载即用（推荐）
+前往 [GitHub Releases](https://github.com/takinoboru/KardFi/releases/latest) 下载对应系统的压缩包：
+- **macOS (Apple Silicon M1–M4)**：`KardFi-macOS-AppleSilicon.zip` → 解压后双击 **`KardFi.app`**
+- **macOS (Intel)**：`KardFi-macOS-Intel.zip` → 解压后双击 **`KardFi.app`**
+  > macOS 首次打开若提示“无法验证开发者”，在终端执行 `xattr -cr /你的路径/KardFi.app` 或前往“系统设置 → 隐私与安全性 → 仍要打开”放行一次即可。
+- **Windows (64-bit)**：`KardFi-Windows-x64.zip` → 解压后直接双击 **`KardFi.exe`**
+- **Linux (x86_64)**：`KardFi-Linux-x64.tar.gz` → 解压后运行 `./kardfi`（需启动 `pcscd`）
 
-```bash
-# macOS / Linux
-./kardfi --open
-
-# Windows
-kardfi.exe --open
-```
-
-默认会在本地 `http://127.0.0.1:8765` 启动服务并自动打开浏览器（仅监听回环地址 `127.0.0.1`，不对外暴露）。
+启动后会自动在默认浏览器打开 `http://127.0.0.1:8765`（仅监听本机回环地址，不对外暴露）；点击网页右上角 **退出** 可随时关闭后台服务并释放 USB 读卡器。
 
 ### 2. CLI Flags / 启动参数
 | Flag | Default | Description |
 |---|---|---|
 | `--addr` | `127.0.0.1:8765` | Web 服务监听地址 |
-| `--data` | `./data` | 卡片配置与短信持久化目录 |
+| `--data` | *(auto)* | 卡片配置与短信目录（若当前目录有 `./data` 则使用，否则存放在系统应用数据目录） |
 | `--reader` | *(auto)* | 指定默认 PC/SC 读卡器名称 |
 | `--proxy` | *(empty)* | 默认 SOCKS5 代理地址（如 `127.0.0.1:7897`） |
 | `--auto-connect` | `true` | 启动时自动读取读卡器并连接 VoWiFi |
-| `--open` | `false` | 启动后自动打开系统默认浏览器 |
+| `--open` | `true` | 启动后自动打开系统默认浏览器（后台无头模式可加 `--open=false`） |
 
 ---
 
