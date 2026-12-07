@@ -122,10 +122,10 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容
-          - 双击即可自动打开浏览器 `http://127.0.0.1:8765`（如已在运行则直接唤起页面，不会端口冲突）
-          - macOS 改为标准 `.app` 应用包（附 `使用说明-macOS.txt`），数据自动存放在系统应用目录
-          - 网页右上角新增 **退出** 按钮，可一键安全停止后台服务并释放 USB 读卡器
+          ### 更新内容（v0.1.2）
+          - **新增 Smart 菲律宾（`515-03`）原生 IMS 模板修复**：解决 Smart PH S-CSCF 返回 `403 Forbidden (Invalid authorization algorithm)` 及 `register.use_ipsec=false` 导致 `messaging_ready=false` 的问题，实测可正常注册并就绪收发短信
+          - **状态栏修复**：修复连接重试耗尽失败后状态胶囊仍停留在“连接中”的问题，并优化窄窗口下顶栏自动换行排版
+          - **跨平台开箱即用**：macOS 标准 `KardFi.app`、Windows `KardFi.exe`、Linux `kardfi`，双击自动打开浏览器，网页右上角支持一键退出释放读卡器
           EOF
       - uses: softprops/action-gh-release@v2
         with:

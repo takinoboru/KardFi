@@ -91,6 +91,21 @@ func OrangeUKTemplate() IMSRegisterTemplate {
 	return template
 }
 
+// SmartPHTemplate matches Smart Philippines (PLMN 515/03) IMS REGISTER
+// requirements: initial AKA authorization scheme avoids S-CSCF 403 "Invalid
+// authorization algorithm", and register.use_ipsec=false permits plain SIP
+// over the already-authenticated SWu ePDG IPsec tunnel.
+func SmartPHTemplate() IMSRegisterTemplate {
+	template := DefaultIMSRegisterTemplate()
+	template.ID = "apple_smart_ph"
+	template.InitialAuthorization = "aka_empty_uri_first"
+	template.SecAgreeMode = "disabled"
+	template.AllowPlainIMS = true
+	template.StrictSecurityServerOffer = false
+	template.EnableInitialRejectFallback = true
+	return template
+}
+
 // TemplateForCarrier returns the reviewed IMS REGISTER policy for a carrier.
 // Unknown carriers retain the interoperable baseline template.
 func TemplateForCarrier(carrierID string) IMSRegisterTemplate {
@@ -99,6 +114,8 @@ func TemplateForCarrier(carrierID string) IMSRegisterTemplate {
 		return DefaultGiffgaffTemplate()
 	case "apple_orange_uk":
 		return OrangeUKTemplate()
+	case "apple_smart_ph":
+		return SmartPHTemplate()
 	default:
 		template := DefaultIMSRegisterTemplate()
 		template.ID = carrierID

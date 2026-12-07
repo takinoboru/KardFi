@@ -27,7 +27,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.1.1"
+const appVersion = "0.1.2"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -179,6 +179,10 @@ func (h *engineHost) OnEvent(eventJSON string) {
 	}
 	newPhase, _ := m["phase"].(string)
 	newReg, _ := m["registered"].(bool)
+	isTerminal, _ := m["terminal"].(bool)
+	if isTerminal || newPhase == "failed" || newPhase == "stopped" || newPhase == "ready" {
+		h.server.connecting = false
+	}
 	msisdn, _ := m["msisdn"].(string)
 	carrier, _ := m["carrier"].(string)
 	epdg, _ := m["epdg"].(string)
