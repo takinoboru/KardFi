@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/takinoboru/KardFi/internal/diag"
 	"github.com/takinoboru/KardFi/internal/lpac"
 	"github.com/takinoboru/KardFi/internal/mcp"
+	"github.com/takinoboru/KardFi/internal/qr"
 	"github.com/takinoboru/KardFi/internal/store"
 	"github.com/takinoboru/KardFi/internal/stt"
 	"github.com/takinoboru/KardFi/internal/ts43"
@@ -304,4 +306,20 @@ func (b *mcpBackend) SwitchESIM(reader, iccid string, reconnect bool) error {
 
 func (b *mcpBackend) CheckEntitlement(ctx context.Context, entitlementURL, proxy, reader string) (*ts43.CheckResult, error) {
 	return b.srv.CheckEntitlement(ctx, entitlementURL, proxy, reader)
+}
+
+func (b *mcpBackend) DecodeQRFile(imagePath string) (qr.Result, error) {
+	p := strings.TrimSpace(imagePath)
+	st, err := os.Stat(p)
+	if err != nil {
+		return qr.Result{}, err
+	}
+	if st.Size() > 10<<20 {
+		return qr.Result{}, fmt.Errorf("image file too large (max 10 MB)")
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return qr.Result{}, err
+	}
+	return qr.DecodeImageBytes(raw)
 }

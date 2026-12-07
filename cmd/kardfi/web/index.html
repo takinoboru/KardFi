@@ -359,6 +359,21 @@
     font-size: 13px; opacity: 0; pointer-events: none; transition: all .2s; z-index: 999;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .qr-drop-overlay {
+    position: fixed; inset: 0; z-index: 1200;
+    background: rgba(0, 122, 255, 0.14); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 24px; pointer-events: none;
+  }
+  .qr-drop-overlay.show { display: flex; }
+  .qr-drop-box {
+    background: var(--panel); border: 2px dashed var(--accent);
+    border-radius: 18px; padding: 32px 40px; text-align: center;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16); max-width: 460px;
+  }
+  .qr-drop-box h3 { font-size: 18px; margin-bottom: 8px; color: var(--accent); }
+  .qr-drop-box p { font-size: 13px; color: var(--muted); line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -471,6 +486,7 @@
           <input class="input" id="recipientInput" data-i18n-placeholder="recipient_placeholder" placeholder="收件人号码（如 85075 或 +44...）" style="display:none" />
           <textarea class="msg-input" id="msgInput" rows="1" data-i18n-placeholder="msg_input_placeholder" placeholder="输入短信内容（Enter 发送，Shift+Enter 换行）..."></textarea>
         </div>
+        <button class="btn" id="scanSmsQrBtn" style="height:40px;" data-i18n="btn_scan_qr" data-i18n-title="title_scan_qr" title="上传二维码图片或直接 ⌘V / 拖拽识别">📷 二维码</button>
         <button class="btn primary" id="sendBtn" style="height:40px;padding:0 18px;" data-i18n="btn_send">发送</button>
       </div>
     </section>
@@ -617,7 +633,10 @@
               <label data-i18n="esim_download_label">下载写入新 eSIM（LPA 激活码）</label>
               <input class="input" id="lpaCodeInput" placeholder="LPA:1$smdp.example.com$MATCHING-ID" />
             </div>
-            <button class="btn" id="downloadEsimBtn" data-i18n="btn_esim_download">写入新 eSIM 到卡片</button>
+            <div class="row-actions">
+              <button class="btn primary" id="downloadEsimBtn" data-i18n="btn_esim_download">写入新 eSIM 到卡片</button>
+              <button class="btn" id="scanEsimQrBtn" data-i18n="btn_scan_esim_qr" data-i18n-title="title_scan_qr">📷 上传 eSIM 二维码图片</button>
+            </div>
           </div>
         </div>
 
@@ -708,6 +727,13 @@
 
   <div class="logs-drawer" id="logsDrawer"></div>
   <div class="toast" id="toast"></div>
+  <input type="file" id="qrFileInput" accept="image/*" style="display:none" />
+  <div class="qr-drop-overlay" id="qrDropOverlay">
+    <div class="qr-drop-box">
+      <h3 data-i18n="qr_drop_title">松开鼠标即可识别二维码</h3>
+      <p data-i18n="qr_drop_sub">自动识别 SMSTO 验证短信、LPA eSIM 激活码或电话二维码</p>
+    </div>
+  </div>
 
 <script src="/i18n.js"></script>
 <script>
@@ -1015,12 +1041,13 @@ function extractOtp(text) {
 }
 
 // Tabs
+function switchTab(tabName) {
+  app.tab = tabName;
+  document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + tabName));
+}
 document.querySelectorAll('.nav-tab').forEach((btn) => {
-  btn.onclick = () => {
-    app.tab = btn.dataset.tab;
-    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b === btn));
-    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + app.tab));
-  };
+  btn.onclick = () => switchTab(btn.dataset.tab);
 });
 
 function renderStatus() {
@@ -2114,6 +2141,104 @@ $('copyMcpHttpBtn').onclick = () => {
   };
   copyText(JSON.stringify(cfg, null, 2), t('toast_mcp_http_copied'));
 };
+
+// QR Code Image Upload / Global Paste / Global Drag-and-Drop
+async function decodeQRBlob(blob) {
+  if (!blob) return;
+  showToast(t('toast_qr_decoding'));
+  try {
+    const fd = new FormData();
+    fd.append('file', blob, blob.name || 'qr.png');
+    const resp = await fetch('/api/qr/decode', { method: 'POST', body: fd });
+    const out = await resp.json();
+    if (!resp.ok || !out.ok) {
+      throw new Error(out.error || t('err_unknown'));
+    }
+    const r = out.result || {};
+    if (r.type === 'sms') {
+      switchTab('inbox');
+      app.composingNew = true;
+      renderInbox();
+      $('recipientInput').value = r.recipient || '';
+      $('msgInput').value = r.body || '';
+      $('msgInput').focus();
+      showToast(t('toast_qr_sms_ok', { recipient: r.recipient || '-' }));
+    } else if (r.type === 'lpa') {
+      switchTab('esim');
+      $('lpaCodeInput').value = r.activation_code || r.raw || '';
+      $('lpaCodeInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('lpaCodeInput').focus();
+      showToast(t('toast_qr_lpa_ok', { smdp: r.smdp || 'LPA' }));
+    } else if (r.type === 'tel') {
+      switchTab('calls');
+      $('dialPeerInput').value = r.peer || '';
+      $('dialPeerInput').focus();
+      showToast(t('toast_qr_tel_ok', { peer: r.peer || '-' }));
+    } else {
+      const txt = r.raw || '';
+      if (app.tab === 'inbox') {
+        $('msgInput').value = txt;
+        $('msgInput').focus();
+      }
+      copyText(txt, t('toast_qr_text_ok', { raw: txt.length > 48 ? txt.slice(0, 48) + '...' : txt }));
+    }
+  } catch (e) {
+    showToast(t('toast_qr_fail', { err: e.message || e }));
+  }
+}
+
+$('scanSmsQrBtn').onclick = () => { $('qrFileInput').value = ''; $('qrFileInput').click(); };
+$('scanEsimQrBtn').onclick = () => { $('qrFileInput').value = ''; $('qrFileInput').click(); };
+$('qrFileInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) decodeQRBlob(f);
+});
+
+window.addEventListener('paste', (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type && item.type.startsWith('image/')) {
+      const f = item.getAsFile();
+      if (f) {
+        e.preventDefault();
+        decodeQRBlob(f);
+        return;
+      }
+    }
+  }
+});
+
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+    e.preventDefault();
+    dragDepth++;
+    $('qrDropOverlay').classList.add('show');
+  }
+});
+window.addEventListener('dragover', (e) => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+    e.preventDefault();
+  }
+});
+window.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) $('qrDropOverlay').classList.remove('show');
+});
+window.addEventListener('drop', (e) => {
+  dragDepth = 0;
+  $('qrDropOverlay').classList.remove('show');
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (!files || !files.length) return;
+  for (const f of files) {
+    if (f.type && f.type.startsWith('image/')) {
+      e.preventDefault();
+      decodeQRBlob(f);
+      return;
+    }
+  }
+});
 
 function reRenderAll() {
   window.I18N.applyDOM();

@@ -24,6 +24,7 @@
   - 内置 **4 种完整界面语言**（**简体中文 / 繁體中文 / English / 日本語**），彻底告别中英混杂，支持顶部一键实时切换、浏览器语言自动识别与配置持久化。
   - 按 **ICCID 分卡隔离** 保存配置与历史短信，换卡或切 eSIM 自动切换对应收件箱。
   - 自动合并长短信分片、**自动识别 OTP 验证码并提供一键复制**、系统桌面通知、Webhook 转发（可对接 Telegram / Bark / 企业微信等）。
+  - **纯 Go 二维码一键识别与自动填充（`⌘V` / `Ctrl+V` 截图粘贴、全局拖拽、选择图片）**：内置零 CGO 纯 Go 二维码引擎，直接截图粘贴或拖入网页即可自动识别 **`SMSTO:` / `sms:` 短信验证二维码**（如 Google 注册验证短信，自动切到发短信页并填好号码与正文）、**`LPA:1$...` eSIM 激活二维码**（自动切到 eSIM 写卡页并填好激活码，实测兼容带彩色中心 Logo 的运营商二维码）以及 **`tel:` 电话二维码**（自动填好拨号盘）。
 - **VoWiFi Voice Calls, Auto-Recording & Speech-to-Text（VoWiFi 实时语音通话、自动录音与离线语音转文字）**
   - 接通 `mobilecore` 语音 PCM/RTP 通道：内置**纯 Go 零 CGO 的 G.711 PCMA 与 AMR-NB（RFC 4867）语音编解码器**（macOS / Windows / Linux 全平台免 C 库依赖，兼容 DITO / Smart / VOXI / giffgaff / O2 / EE 等纯 4G/5G IMS 运营商）；支持全局来电横幅、桌面通知与铃声、一键接听/拒接/挂断、DTMF 拨号盘、主动拨号及浏览器扬声器实时播放与可选麦克风上行。
   - **自动 WAV 录音**：每次通话均自动保存本地 `data/calls/*.wav`，可在网页内反复回放或下载。
@@ -33,7 +34,7 @@
   - 自动检测本机 `lpac`（或 EasyLPAC 内置 `lpac`），在同一界面完成小白卡内多张 eSIM 切换、自动释放/重连 VoWiFi 及 `LPA:1$...` 下载写入。
 - **Native AI Agent MCP Server（原生内置 MCP 智能体操作接口）**
   - 单文件直接支持 **Stdio (`kardfi --mcp`)** 与 **Streamable HTTP (`http://127.0.0.1:8765/mcp`)** 双传输协议（兼容 MCP `2025-03-26`），可直接接入 Antigravity、Claude Desktop、Cursor、Gemini CLI 等 AI 智能体。
-  - 内置 **20 个工具 + 3 个状态资源**：查状态/读卡器、连接/断开 VoWiFi、一键网络体检、收发短信、**`kardfi_wait_for_otp` 阻塞等待新验证码**、拨打/接听/DTMF/自动转写语音验证码、交互操作 USSD (`*123#`)、切换 eSIM 与 TS.43 E911 检测，且与网页端共享同一读卡器会话零冲突。
+  - 内置 **21 个工具 + 3 个状态资源**：查状态/读卡器、连接/断开 VoWiFi、一键网络体检、收发短信、**`kardfi_wait_for_otp` 阻塞等待新验证码**、**`kardfi_decode_qr` 识别本地二维码图片（`SMSTO:` / `LPA:` / `tel:`）**、拨打/接听/DTMF/自动转写语音验证码、交互操作 USSD (`*123#`)、切换 eSIM 与 TS.43 E911 检测，且与网页端共享同一读卡器会话零冲突。
 
 ---
 

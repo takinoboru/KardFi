@@ -22,6 +22,7 @@ import (
 	"github.com/takinoboru/KardFi/internal/lpac"
 	"github.com/takinoboru/KardFi/internal/mcp"
 	"github.com/takinoboru/KardFi/internal/pcsc"
+	"github.com/takinoboru/KardFi/internal/qr"
 	"github.com/takinoboru/KardFi/internal/store"
 	"github.com/takinoboru/KardFi/internal/stt"
 	"github.com/takinoboru/KardFi/internal/ts43"
@@ -31,7 +32,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.4.3"
+const appVersion = "0.4.4"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -985,6 +986,45 @@ func main() {
 		}
 		srv.addLog("info", "eSIM 下载写入成功！")
 		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+
+	mux.HandleFunc("/api/qr/decode", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "POST required"})
+			return
+		}
+		var imgBytes []byte
+		ct := strings.ToLower(r.Header.Get("Content-Type"))
+		if strings.HasPrefix(ct, "multipart/form-data") {
+			if err := r.ParseMultipartForm(12 << 20); err != nil {
+				writeJSON(w, 400, map[string]string{"error": "invalid multipart form: " + err.Error()})
+				return
+			}
+			f, _, err := r.FormFile("file")
+			if err != nil {
+				writeJSON(w, 400, map[string]string{"error": "missing file field"})
+				return
+			}
+			defer f.Close()
+			imgBytes, err = io.ReadAll(io.LimitReader(f, 10<<20))
+			if err != nil {
+				writeJSON(w, 400, map[string]string{"error": err.Error()})
+				return
+			}
+		} else {
+			var err error
+			imgBytes, err = io.ReadAll(io.LimitReader(r.Body, 10<<20))
+			if err != nil {
+				writeJSON(w, 400, map[string]string{"error": err.Error()})
+				return
+			}
+		}
+		res, err := qr.DecodeImageBytes(imgBytes)
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "result": res})
 	})
 
 	mux.HandleFunc("/api/events", func(w http.ResponseWriter, r *http.Request) {

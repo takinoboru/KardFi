@@ -272,6 +272,14 @@ func ToolCatalog() []Tool {
 			}),
 			Annotations: ro,
 		},
+		{
+			Name:        "kardfi_decode_qr",
+			Description: "Decode a QR code image (PNG/JPEG/GIF/WebP) from a local file path and automatically parse SMSTO:/sms: (recipient + verification message), LPA:1$... (eSIM activation code), or tel: payloads.",
+			InputSchema: objSchema(map[string]any{
+				"image_path": strProp("Absolute path to a local QR code image file (PNG, JPEG, GIF, or WebP)."),
+			}, "image_path"),
+			Annotations: ro,
+		},
 	}
 }
 

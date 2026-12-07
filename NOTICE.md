@@ -18,3 +18,7 @@ licenses and notices are preserved in their respective directories:
 4. **`goamr-nb`** (`github.com/VoiceBlender/goamr-nb`)
    - Pure-Go 3GPP TS 26.090 / RFC 4867 AMR-NB codec
    - License: Apache License 2.0
+
+5. **`gozxing`** (`github.com/makiuchi-d/gozxing`)
+   - Pure-Go QR code & barcode decoder
+   - License: MIT License (Copyright (c) 2019 Yasuhiro Makiuchi)

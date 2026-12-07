@@ -122,11 +122,14 @@ jobs:
           1. **终端一行命令（推荐）**：`xattr -cr /你的路径/KardFi.app`（可把 `KardFi.app` 直接拖进终端自动补全路径），然后正常双击打开。
           2. **系统设置放行**：先双击一次 `KardFi.app` → 打开 **系统设置 → 隐私与安全性** → 拉到底部点击 **仍要打开**。
 
-          ### 更新内容（v0.4.3）
-          - **新增全平台纯 Go 零 CGO AMR-NB（3GPP TS 26.090 / RFC 4867）语音编解码器**：
-            - 通过接入纯 Go `goamr-nb` 替代平台受限的 stub，使 **macOS（Apple Silicon & Intel）、Windows x64（零 CGO）、Linux x64** 全部默认支持 **PCMA + AMR-NB** 双向语音编解码，彻底解决 DITO PH、giffgaff / O2、CTExcel / EE 等拒绝纯 PCMA 提案的运营商呼出/呼入报 **`SIP 488 Not Acceptable Here`** 的问题
-            - 实测 DITO 菲律宾（`515-66`）eSIM VoWiFi 3 秒秒连、双向短信、USSD (`*185#`) 与 AMR-NB 语音通话（`185` 零解码错误 + 本地 Whisper 转写）全功能跑通
-          - **包含 v0.2–v0.4.2 全套能力**：原生 MCP 智能体服务端（`kardfi --mcp` & `/mcp` 20 个工具）、4 语言完整界面（简中/繁中/English/日本語）、GSMA TS.43 E911、VoWiFi 双向短信/语音/自动 WAV 录音/离线 STT、USSD 与跨平台安装包
+          ### 更新内容（v0.4.4）
+          - **新增纯 Go 零 CGO 二维码一键解析与自动填充（截图粘贴 `⌘V` / `Ctrl+V`、全局拖拽、点击上传）**：
+            - **短信验证二维码（`SMSTO:` / RFC 5724 `sms:`）**：在电脑上直接截图 Google 等平台弹出的“扫描二维码发送验证短信”，在 KardFi 网页任意位置按 `⌘V` / `Ctrl+V` 粘贴或拖入图片，自动识别并填好目标号码与验证正文，无需再用手机中转复制
+            - **eSIM 激活二维码（`LPA:1$...`）**：直接粘贴、拖入或上传运营商邮件里的 eSIM 二维码图片（内置白边补全、全局二值化与反色识别，实测可直接解开带彩色中心 Logo 的真实运营商二维码），自动跳转到 eSIM 下载框并填好激活码
+            - **电话二维码（`tel:`）**：自动切换到语音通话页并填入拨号盘
+          - **新增 `POST /api/qr/decode` 接口与第 21 个 MCP 工具 `kardfi_decode_qr`**：AI 智能体可直接读取本地截图路径解析短信/eSIM 二维码，与网页端共用同一纯 Go 引擎（支持 PNG / JPEG / GIF / WebP，全平台免 CGO）
+          - **四语言完整适配**：简体中文 / 繁體中文 / English / 日本語全部同步新增二维码识别交互文案
+          - **包含 v0.2–v0.4.3 全套能力**：纯 Go AMR-NB + PCMA 双向语音、原生 MCP 智能体服务端（21 个工具）、GSMA TS.43 E911、USSD over IMS、自动 WAV 录音与离线 STT 语音转文字
           EOF
       - uses: softprops/action-gh-release@v2
         with:

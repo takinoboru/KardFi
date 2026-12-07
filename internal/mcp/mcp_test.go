@@ -12,6 +12,7 @@ import (
 
 	"github.com/takinoboru/KardFi/internal/diag"
 	"github.com/takinoboru/KardFi/internal/lpac"
+	"github.com/takinoboru/KardFi/internal/qr"
 	"github.com/takinoboru/KardFi/internal/store"
 	"github.com/takinoboru/KardFi/internal/stt"
 	"github.com/takinoboru/KardFi/internal/ts43"
@@ -76,6 +77,9 @@ func (f *fakeBackend) ListESIMProfiles(_ string, _ bool) ([]lpac.Profile, error)
 func (f *fakeBackend) SwitchESIM(_, _ string, _ bool) error { return nil }
 func (f *fakeBackend) CheckEntitlement(_ context.Context, _, _, _ string) (*ts43.CheckResult, error) {
 	return &ts43.CheckResult{EntitlementStatus: 1, HTTPStatus: 200}, nil
+}
+func (f *fakeBackend) DecodeQRFile(_ string) (qr.Result, error) {
+	return qr.Result{Type: "sms", Recipient: "+447786209730", Body: "VERIFY-123"}, nil
 }
 
 func TestExtractOTPAndSpokenOTP(t *testing.T) {

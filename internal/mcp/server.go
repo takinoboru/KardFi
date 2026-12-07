@@ -15,6 +15,7 @@ import (
 
 	"github.com/takinoboru/KardFi/internal/diag"
 	"github.com/takinoboru/KardFi/internal/lpac"
+	"github.com/takinoboru/KardFi/internal/qr"
 	"github.com/takinoboru/KardFi/internal/store"
 	"github.com/takinoboru/KardFi/internal/stt"
 	"github.com/takinoboru/KardFi/internal/ts43"
@@ -41,6 +42,7 @@ type Backend interface {
 	ListESIMProfiles(reader string, release bool) ([]lpac.Profile, error)
 	SwitchESIM(reader, iccid string, reconnect bool) error
 	CheckEntitlement(ctx context.Context, entitlementURL, proxy, reader string) (*ts43.CheckResult, error)
+	DecodeQRFile(imagePath string) (qr.Result, error)
 }
 
 // Server serves Model Context Protocol (JSON-RPC 2.0) over Streamable HTTP and direct invocation.
@@ -492,6 +494,19 @@ func (s *Server) handleToolCall(ctx context.Context, req Request) *Response {
 			if res != nil {
 				return okResp(req.ID, toolJSON(map[string]any{"ok": false, "error": err.Error(), "result": res}))
 			}
+			return okResp(req.ID, toolErr(err.Error()))
+		}
+		return okResp(req.ID, toolJSON(map[string]any{"ok": true, "result": res}))
+
+	case "kardfi_decode_qr":
+		var a struct {
+			ImagePath string `json:"image_path"`
+		}
+		if err := json.Unmarshal(argsRaw, &a); err != nil || strings.TrimSpace(a.ImagePath) == "" {
+			return okResp(req.ID, toolErr("image_path is required"))
+		}
+		res, err := s.backend.DecodeQRFile(a.ImagePath)
+		if err != nil {
 			return okResp(req.ID, toolErr(err.Error()))
 		}
 		return okResp(req.ID, toolJSON(map[string]any{"ok": true, "result": res}))
