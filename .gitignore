@@ -1,12 +1,22 @@
 # Runtime data (contains personal SIM ICCIDs and SMS messages)
 /data/
 
-# Compiled binaries
+# Compiled binaries & APKs
 /kardfi
 /kardfi.exe
 /KardFi.app/
 /dist/
 /stage/
+*.apk
+*.jks
+*.keystore
+
+# Android build & local secrets
+/android/.gradle/
+/android/app/build/
+/android/build/
+/android/local.properties
+/android/app/src/main/jniLibs/
 
 # OS files
 .DS_Store

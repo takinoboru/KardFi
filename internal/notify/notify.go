@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-// Config controls native desktop alerts, clipboard sync, and iPhone push channels.
+// Config controls native desktop alerts, clipboard sync, Android local bridge, and iPhone push channels.
 type Config struct {
 	DesktopEnabled     bool
 	AutoCopyOTP        bool
@@ -33,6 +33,8 @@ type Config struct {
 	SMTPFrom           string
 	IMessageTo         string
 	WebUIURL           string
+	AndroidBridgeURL   string
+	AndroidBridgeToken string
 }
 
 // Message is a merged SMS (or voice OTP) ready for notification dispatch.
@@ -254,17 +256,24 @@ func (d *Dispatcher) Dispatch(ctx context.Context, cfg Config, msg Message) Disp
 	results := make([]ChannelResult, 5)
 	var wg sync.WaitGroup
 
-	// 1. Native Desktop Notification (macOS / Windows / Linux)
+	// 1. Native Desktop / Android System Notification
 	if cfg.DesktopEnabled {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			err := SendDesktop(ctx, msg, cfg.WebUIURL)
+			var err error
+			detail := runtime.GOOS + " native notification sent"
+			if strings.TrimSpace(cfg.AndroidBridgeURL) != "" {
+				err = d.sendAndroidNotify(ctx, cfg.AndroidBridgeURL, cfg.AndroidBridgeToken, msg)
+				detail = "android notification sent"
+			} else {
+				err = SendDesktop(ctx, msg, cfg.WebUIURL)
+			}
 			res := ChannelResult{Channel: "desktop", Enabled: true, OK: err == nil}
 			if err != nil {
 				res.Error = err.Error()
 			} else {
-				res.Detail = runtime.GOOS + " native notification sent"
+				res.Detail = detail
 			}
 			results[0] = res
 		}()
@@ -272,12 +281,17 @@ func (d *Dispatcher) Dispatch(ctx context.Context, cfg Config, msg Message) Disp
 		results[0] = ChannelResult{Channel: "desktop", Enabled: false}
 	}
 
-	// 2. Auto-Copy OTP to Clipboard (syncs to iPhone via Apple Universal Clipboard on macOS!)
+	// 2. Auto-Copy OTP to Clipboard (syncs to iPhone via Apple Universal Clipboard on macOS, or Android Clipboard via bridge)
 	if cfg.AutoCopyOTP && msg.OTP != "" {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			err := CopyClipboard(ctx, msg.OTP)
+			var err error
+			if strings.TrimSpace(cfg.AndroidBridgeURL) != "" {
+				err = d.sendAndroidClipboard(ctx, cfg.AndroidBridgeURL, cfg.AndroidBridgeToken, msg.OTP)
+			} else {
+				err = CopyClipboard(ctx, msg.OTP)
+			}
 			res := ChannelResult{Channel: "clipboard", Enabled: true, OK: err == nil}
 			if err != nil {
 				res.Error = err.Error()
@@ -732,4 +746,46 @@ end run`
 		return fmt.Errorf("iMessage send failed: %v (%s)", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+func (d *Dispatcher) postBridge(ctx context.Context, baseURL, token, path string, payload any) error {
+	b, _ := json.Marshal(payload)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+path, bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json; charset=utf-8")
+	if strings.TrimSpace(token) != "" {
+		req.Header.Set("X-KardFi-Token", strings.TrimSpace(token))
+	}
+	cli := d.httpCli
+	if cli == nil {
+		cli = &http.Client{Timeout: 8 * time.Second}
+	}
+	resp, err := cli.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return fmt.Errorf("android bridge %s HTTP %d: %s", path, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return nil
+}
+
+func (d *Dispatcher) sendAndroidNotify(ctx context.Context, baseURL, token string, msg Message) error {
+	return d.postBridge(ctx, baseURL, token, "/notify", map[string]any{
+		"sender":     msg.Sender,
+		"card_label": msg.CardLabel,
+		"content":    msg.Content,
+		"otp":        msg.OTP,
+		"at":         msg.At,
+	})
+}
+
+func (d *Dispatcher) sendAndroidClipboard(ctx context.Context, baseURL, token, text string) error {
+	return d.postBridge(ctx, baseURL, token, "/clipboard", map[string]any{
+		"text": text,
+	})
 }

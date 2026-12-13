@@ -8,6 +8,26 @@ import (
 	"sync"
 )
 
+var (
+	bridgeMu    sync.RWMutex
+	bridgeURL   string
+	bridgeToken string
+)
+
+// ConfigureBridge sets the local HTTP APDU bridge URL and auth token used by the Android backend.
+func ConfigureBridge(url, token string) {
+	bridgeMu.Lock()
+	bridgeURL = strings.TrimRight(strings.TrimSpace(url), "/")
+	bridgeToken = strings.TrimSpace(token)
+	bridgeMu.Unlock()
+}
+
+func getBridgeConfig() (string, string) {
+	bridgeMu.RLock()
+	defer bridgeMu.RUnlock()
+	return bridgeURL, bridgeToken
+}
+
 // CardSession represents an open PC/SC connection to a smart card reader.
 type CardSession interface {
 	ReaderName() string

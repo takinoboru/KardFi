@@ -1,16 +1,17 @@
 # KardFi
 
-**Cross-platform desktop VoWiFi (Wi-Fi Calling), SMS & eSIM client for USB PC/SC smart card readers.**  
-跨平台（macOS / Windows / Linux）桌面端 USB 读卡器 VoWiFi 激活、短信收发与 eSIM 管理工具——单文件开箱即用，无需 Docker，无需 Linux 软路由，无需 Python 运行时。
+**Cross-platform desktop & Android VoWiFi (Wi-Fi Calling), SMS & eSIM client for smart card readers.**  
+跨平台（macOS / Windows / Linux / Android）全端 VoWiFi 激活、短信收发与 eSIM 管理工具——开箱即用，无需 Docker，无需 Linux 软路由，无需 Root。
 
 ---
 
 ## ✨ Features / 核心特性
 
-- **True Cross-Platform Native PC/SC（原生跨平台读卡，零外部运行时依赖）**
+- **True Cross-Platform Native PC/SC & Android OTG / OMAPI（原生全平台读卡，零外部运行时依赖）**
   - **macOS**：原生调用系统 `PCSC.framework`
   - **Windows**：纯 Go 零 CGO 动态加载 `winscard.dll`（支持交叉编译 `.exe`）
   - **Linux**：原生调用 `libpcsclite`（配合 `pcscd`）
+  - **Android (APK, 无需 Root)**：内嵌独立 `ForegroundService` + 双架构 Go 原生核心，内置 **USB-C OTG CCID 读卡器驱动**与 **Android OMAPI 机内卡槽访问**、原生高优先级验证码推送与一键复制、完整移动 WebView 控制台。
   - 兼容主流 USB CCID / PC/SC 读卡器（三体 SCR Prime、ACS ACR38U、Alcor Link、HID OmniKey 等），支持多读卡器切换与一键释放。
 - **All-Carrier Userspace VoWiFi Engine（用户态全运营商 VoWiFi 引擎）**
   - 内置 **676 份全球运营商 YAML 配置 + 35 套深度调优模板**（覆盖 Vodafone UK / VOXI、Three UK、giffgaff、3HK、AT&T、T-Mobile、Vodafone DE/AU 等），按 SIM 卡 MCC/MNC/GID1 自动匹配。
@@ -52,6 +53,7 @@
   > macOS 首次打开若提示“无法验证开发者”，在终端执行 `xattr -cr /你的路径/KardFi.app` 或前往“系统设置 → 隐私与安全性 → 仍要打开”放行一次即可。
 - **Windows (64-bit)**：`KardFi-Windows-x64.zip` → 解压后直接双击 **`KardFi.exe`**
 - **Linux (x86_64)**：`KardFi-Linux-x64.tar.gz` → 解压后运行 `./kardfi`（需启动 `pcscd`）
+- **Android (ARM64 / ARMv7)**：`KardFi-Android.apk` → 安装后打开即可使用（外接 USB-C OTG 读卡器无需 Root；机内 SIM 槽自动尝试 OMAPI）
 
 启动后会自动在默认浏览器打开 `http://127.0.0.1:8765`（仅监听本机回环地址，不对外暴露）；点击网页右上角 **退出** 可随时关闭后台服务并释放 USB 读卡器。
 
@@ -66,6 +68,9 @@
 | `--open` | `true` | 启动后自动打开系统默认浏览器（后台无头模式可加 `--open=false`） |
 | `--mcp` | `false` | 以 **MCP Stdio 服务端**模式运行，供 AI 智能体调用已启动的 KardFi 实例 |
 | `--mcp-url` | `http://127.0.0.1:8765` | `--mcp` 模式连接的目标 KardFi HTTP 地址（也可通过 `KARDFI_URL` 环境变量指定） |
+| `--apdu-bridge` | *(empty)* | Android 端本地 HTTP APDU / 通知桥接地址 |
+| `--bridge-token` | *(empty)* | Android 本地桥接鉴权 Token |
+| `--dns` | *(auto)* | 自定义逗号分隔 DNS 服务器（Android 无 `/etc/resolv.conf` 时自动启用） |
 
 ### 3. AI Agent / MCP Setup（接入 AI 智能体）
 在 Antigravity（`~/.gemini/config/mcp_config.json`）、Claude Desktop 或 Cursor 中添加以下任一配置即可让 AI 直接操控 KardFi：
@@ -122,8 +127,9 @@ sudo systemctl enable --now pcscd
 - [x] 集成 `lpac` 实现小白卡 eSIM 列表切换与写卡
 - [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键、自动 WAV 录音回放与本地离线/API 语音转文字（STT）
 - [x] **v0.3**: 实现 3GPP TS 24.390 USSD over IMS（USSI），支持在桌面端交互操作 `*123#` 等运营商 USSD 菜单
-- [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）+ 多语言界面完整适配（简体中文 / 繁體中文 / English / 日本語）+ 原生 AI 智能体 MCP 服务端（Stdio & Streamable HTTP）
-- [ ] **v0.5**: 系统托盘图标与原生打包（macOS `.dmg` / Windows `.msi`）
+- [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）+ 多语言界面完整适配（简体中文 / 繁體中文 / English / 日本語）+ 原生 AI 智能体 MCP 服务端（Stdio & Streamable HTTP）+ 纯 Go 二维码识别 + Mac/iPhone 系统推送同步
+- [x] **v0.5**: **Android 客户端（`KardFi-Android.apk`）**：原生 USB-C OTG CCID 读卡器驱动 + OMAPI 机内卡槽支持 + 后台保活服务 + 安卓系统级验证码一键复制通知
+- [ ] **v0.6**: 桌面端系统托盘图标与原生安装包（macOS `.dmg` / Windows `.msi`）
 
 ---
 

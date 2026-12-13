@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -33,7 +34,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.4.5"
+const appVersion = "0.5.0"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -42,12 +43,14 @@ type LogEntry struct {
 }
 
 type Server struct {
-	mu          sync.Mutex
-	store       *store.Store
-	calls       *CallHub
-	notifier    *notify.Dispatcher
-	webUIURL    string
-	pcscMgr     *pcsc.Manager
+	mu                 sync.Mutex
+	store              *store.Store
+	calls              *CallHub
+	notifier           *notify.Dispatcher
+	webUIURL           string
+	androidBridgeURL   string
+	androidBridgeToken string
+	pcscMgr            *pcsc.Manager
 	engine      *mobilecore.Engine
 	generation  int64
 	readerName  string
@@ -85,19 +88,23 @@ func (s *Server) notifyConfig() notify.Config {
 	st := s.store.GetSettings()
 	s.mu.Lock()
 	webURL := s.webUIURL
+	bridgeURL := s.androidBridgeURL
+	bridgeTok := s.androidBridgeToken
 	s.mu.Unlock()
 	return notify.Config{
-		DesktopEnabled:   !st.NotifyDisableDesktop,
-		AutoCopyOTP:      !st.NotifyDisableAutoCopy,
-		OTPOnlyForRemote: st.NotifyOTPOnly,
-		BarkURL:          st.BarkURL,
-		EmailTo:          st.EmailTo,
-		SMTPHost:         st.SMTPHost,
+		DesktopEnabled:     !st.NotifyDisableDesktop,
+		AutoCopyOTP:        !st.NotifyDisableAutoCopy,
+		OTPOnlyForRemote:   st.NotifyOTPOnly,
+		BarkURL:            st.BarkURL,
+		EmailTo:            st.EmailTo,
+		SMTPHost:           st.SMTPHost,
 		SMTPUser:         st.SMTPUser,
-		SMTPPass:         st.SMTPPass,
-		SMTPFrom:         st.SMTPFrom,
-		IMessageTo:       st.IMessageTo,
-		WebUIURL:         webURL,
+		SMTPPass:           st.SMTPPass,
+		SMTPFrom:           st.SMTPFrom,
+		IMessageTo:         st.IMessageTo,
+		WebUIURL:           webURL,
+		AndroidBridgeURL:   bridgeURL,
+		AndroidBridgeToken: bridgeTok,
 	}
 }
 
@@ -561,6 +568,48 @@ func isAlreadyRunning(addr string) bool {
 	return resp.StatusCode == 200
 }
 
+func configureFallbackDNS(dnsCSV string) {
+	dnsCSV = strings.TrimSpace(dnsCSV)
+	if dnsCSV == "" {
+		if _, err := os.Stat("/etc/resolv.conf"); err == nil {
+			return
+		}
+		dnsCSV = strings.TrimSpace(os.Getenv("KARDFI_DNS"))
+	}
+	var servers []string
+	for _, raw := range strings.Split(dnsCSV, ",") {
+		s := strings.TrimSpace(raw)
+		if s == "" {
+			continue
+		}
+		if _, _, err := net.SplitHostPort(s); err != nil {
+			s = net.JoinHostPort(s, "53")
+		}
+		servers = append(servers, s)
+	}
+	if len(servers) == 0 {
+		servers = []string{"223.5.5.5:53", "8.8.8.8:53", "1.1.1.1:53"}
+	}
+	net.DefaultResolver = &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+			d := net.Dialer{Timeout: 4 * time.Second}
+			var lastErr error
+			for _, srv := range servers {
+				conn, err := d.DialContext(ctx, network, srv)
+				if err == nil {
+					return conn, nil
+				}
+				lastErr = err
+			}
+			if lastErr != nil {
+				return nil, lastErr
+			}
+			return d.DialContext(ctx, network, address)
+		},
+	}
+}
+
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8765", "HTTP listen address")
 	dataDir := flag.String("data", "", "Directory for persistent card & SMS data (default: ./data if present, else OS app data dir)")
@@ -570,7 +619,21 @@ func main() {
 	autoOpen := flag.Bool("open", true, "Open Web UI in default browser on startup")
 	mcpMode := flag.Bool("mcp", false, "Run as a Model Context Protocol (MCP) stdio server bridging to a running KardFi instance")
 	mcpURL := flag.String("mcp-url", "", "Target KardFi HTTP base URL for --mcp mode (default: http://<addr> or $KARDFI_URL)")
+	apduBridge := flag.String("apdu-bridge", "", "Optional Android local HTTP APDU/notification bridge base URL")
+	bridgeToken := flag.String("bridge-token", "", "Optional auth token for --apdu-bridge")
+	dnsFlag := flag.String("dns", "", "Optional comma-separated DNS servers (used on Android where /etc/resolv.conf is absent)")
 	flag.Parse()
+
+	configureFallbackDNS(*dnsFlag)
+	bridgeURLVal := strings.TrimSpace(*apduBridge)
+	if bridgeURLVal == "" {
+		bridgeURLVal = strings.TrimSpace(os.Getenv("KARDFI_APDU_BRIDGE"))
+	}
+	bridgeTokenVal := strings.TrimSpace(*bridgeToken)
+	if bridgeTokenVal == "" {
+		bridgeTokenVal = strings.TrimSpace(os.Getenv("KARDFI_BRIDGE_TOKEN"))
+	}
+	pcsc.ConfigureBridge(bridgeURLVal, bridgeTokenVal)
 
 	if *mcpMode {
 		target := strings.TrimSpace(*mcpURL)
@@ -608,6 +671,8 @@ func main() {
 	}
 	srv := NewServer(st)
 	srv.webUIURL = url
+	srv.androidBridgeURL = strings.TrimRight(bridgeURLVal, "/")
+	srv.androidBridgeToken = bridgeTokenVal
 
 	mux := http.NewServeMux()
 	subWeb, err := fs.Sub(webFS, "web")
