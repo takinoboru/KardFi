@@ -22,3 +22,7 @@ licenses and notices are preserved in their respective directories:
 5. **`gozxing`** (`github.com/makiuchi-d/gozxing`)
    - Pure-Go QR code & barcode decoder
    - License: MIT License (Copyright (c) 2019 Yasuhiro Makiuchi)
+
+6. **`euicc-go`** (`github.com/damonto/euicc-go`)
+   - Pure-Go GSMA SGP.22 Local Profile Assistant (LPA) implementation
+   - License: MIT License (Copyright (c) 2024 damonto)

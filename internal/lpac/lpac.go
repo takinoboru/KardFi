@@ -2,6 +2,7 @@ package lpac
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -18,6 +19,7 @@ type Profile struct {
 	Nickname            string `json:"profileNickname"`
 	ServiceProviderName string `json:"serviceProviderName"`
 	ProfileName         string `json:"profileName"`
+	ISDPAID             string `json:"isdpAid,omitempty"`
 }
 
 // FindBinary locates an installed lpac CLI executable.
@@ -73,8 +75,16 @@ func runLpac(bin, readerName string, args ...string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// ListProfiles lists all eSIM profiles on the removable eUICC via lpac.
+func useNativeEngine(bin string) bool {
+	b := strings.TrimSpace(bin)
+	return b == "" || b == NativeEngineLabel
+}
+
+// ListProfiles lists all eSIM profiles on the removable eUICC via built-in LPA or external lpac.
 func ListProfiles(bin, readerName string) ([]Profile, error) {
+	if useNativeEngine(bin) {
+		return ListProfilesNative(readerName)
+	}
 	raw, err := runLpac(bin, readerName, "profile", "list")
 	if err != nil {
 		return nil, err
@@ -108,12 +118,18 @@ func ListProfiles(bin, readerName string) ([]Profile, error) {
 
 // EnableProfile activates the given eSIM ICCID on the eUICC.
 func EnableProfile(bin, readerName, iccid string) error {
+	if useNativeEngine(bin) {
+		return EnableProfileNative(readerName, iccid)
+	}
 	_, err := runLpac(bin, readerName, "profile", "enable", iccid)
 	return err
 }
 
 // DownloadProfile downloads an eSIM profile from an activation code (LPA:1$smdp$matchingId).
 func DownloadProfile(bin, readerName, activationCode string) error {
+	if useNativeEngine(bin) {
+		return DownloadProfileNative(context.Background(), readerName, activationCode)
+	}
 	code := strings.TrimSpace(activationCode)
 	if !strings.HasPrefix(code, "LPA:1$") {
 		return fmt.Errorf("激活码格式应以 LPA:1$ 开头")

@@ -90,12 +90,34 @@ class OmapiReader(private val context: Context) : CardReaderBackend {
         val cla = apdu[0].toInt() and 0xFF
         val ins = apdu[1].toInt() and 0xFF
         val p1 = apdu[2].toInt() and 0xFF
+        val p2 = apdu[3].toInt() and 0xFF
+
+        // Virtualize MANAGE CHANNEL OPEN (00 70 00 00) for pure-Go LPA clients: Android OMAPI opens the real channel during SELECT AID.
+        if (cla == 0x00 && ins == 0x70 && p1 == 0x00 && p2 == 0x00) {
+            return byteArrayOf(0x01, 0x90.toByte(), 0x00)
+        }
+
+        // Virtualize MANAGE CHANNEL CLOSE (00 70 80 ch) by closing the active OMAPI channel.
+        if ((cla and 0xFC) == 0x00 && ins == 0x70 && p1 == 0x80) {
+            try {
+                activeChannel?.close()
+            } catch (_: Throwable) {
+            }
+            activeChannel = null
+            return byteArrayOf(0x90.toByte(), 0x00)
+        }
+
+        // Intercept TERMINAL CAPABILITY (80 AA 00 00) when sent before logical channel open.
+        if (activeChannel == null && (cla and 0xFC) == 0x80 && ins == 0xAA) {
+            return byteArrayOf(0x90.toByte(), 0x00)
+        }
 
         // OMAPI forbids raw SELECT AID via Channel.transmit(); intercept SELECT by DF Name (0xA4 0x04)
         if ((cla and 0xFC) == 0x00 && ins == 0xA4 && p1 == 0x04 && apdu.size >= 5) {
             val lc = apdu[4].toInt() and 0xFF
             if (apdu.size >= 5 + lc) {
                 val aid = apdu.copyOfRange(5, 5 + lc)
+                val aidHex = aid.toHexUpper()
                 try {
                     activeChannel?.close()
                 } catch (_: Throwable) {
@@ -104,17 +126,30 @@ class OmapiReader(private val context: Context) : CardReaderBackend {
                 val ch = try {
                     session.openLogicalChannel(aid)
                 } catch (e: SecurityException) {
+                    if (aidHex.startsWith("A0000005591010")) {
+                        throw IllegalStateException("机内卡槽 eUICC 的 ARA-M 安全规则未授权本应用签名访问 ISD-R；请使用开放 ARA-M 的可写 eSIM 卡或外接 USB-C OTG 读卡器")
+                    }
                     throw IllegalStateException("机内 SIM 卡槽拒绝第三方 App 访问该 USIM/ISIM 应用（ARA-M 权限不足）；无 Root 手机请外接 USB-C OTG 读卡器使用")
-                } ?: throw IllegalStateException("OMAPI 无法打开逻辑通道 (AID=${aid.toHexUpper()})")
+                } ?: throw IllegalStateException("OMAPI 无法打开逻辑通道 (AID=$aidHex)")
                 activeChannel = ch
-                return ch.selectResponse ?: byteArrayOf(0x90.toByte(), 0x00)
+                val selResp = ch.selectResponse
+                return if (selResp != null && selResp.size >= 2) selResp else byteArrayOf(0x90.toByte(), 0x00)
             }
         }
 
-        val ch = activeChannel
-            ?: throw IllegalStateException("尚未执行 SELECT AID 打开 OMAPI 逻辑通道")
+        var ch = activeChannel
+        if (ch == null) {
+            ch = try {
+                session.openBasicChannel(null)
+            } catch (_: SecurityException) {
+                null
+            } catch (_: Throwable) {
+                null
+            } ?: throw IllegalStateException("Android OMAPI 限制第三方 App 打开基础通道（3F00/USIM）；管理内置卡槽 eSIM 请使用「eSIM 与设置」页，VoWiFi 请外接 USB-C OTG 读卡器")
+            activeChannel = ch
+        }
 
-        // Clear logical channel bits (lowest 2 bits of CLA when CLA < 0x40) because OMAPI inserts channel ID automatically
+        // Clear logical channel bits (lowest 2 bits of CLA when CLA < 0x40 / 0x80) because OMAPI inserts channel ID automatically
         val cleanApdu = apdu.copyOf()
         if ((cleanApdu[0].toInt() and 0x40) == 0) {
             cleanApdu[0] = (cleanApdu[0].toInt() and 0xFC).toByte()

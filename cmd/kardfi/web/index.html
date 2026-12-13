@@ -622,8 +622,8 @@
     <div class="page-scroll">
       <div class="page-container">
         <div class="card">
-          <h3 data-i18n="esim_card_title">可写 eSIM 卡 Profile 切换与写卡（基于 lpac）</h3>
-          <p class="desc" id="lpacStatusDesc" data-i18n="esim_checking">检测本机 lpac 中...</p>
+          <h3 data-i18n="esim_card_title">可写 eSIM 卡 Profile 切换与写卡（内置纯 Go 引擎）</h3>
+          <p class="desc" id="lpacStatusDesc" data-i18n="esim_checking">检测 eSIM 引擎中...</p>
           <div class="row-actions">
             <button class="btn primary" id="loadEsimBtn" data-i18n="btn_load_esim">读取卡片中的 eSIM 列表（自动释放 VoWiFi）</button>
           </div>
@@ -721,7 +721,7 @@
         </div>
 
         <div class="card">
-          <h3 data-i18n="settings_card_title">全局设置（消息推送转发与 lpac 路径）</h3>
+          <h3 data-i18n="settings_card_title">全局设置（消息推送转发与可选外部 lpac）</h3>
           <p class="desc" data-i18n="settings_card_desc">配置 Webhook URL 后，每当收到新短信或来电会自动以 JSON 推送到你的服务器 / Telegram Bot / Bark 转发器。</p>
           <div class="form-grid">
             <div class="field">
@@ -729,8 +729,8 @@
               <input class="input" id="setWebhook" placeholder="https://your-bot.example.com/sms-hook" />
             </div>
             <div class="field">
-              <label data-i18n="set_lpac_label">自定义 lpac 可执行文件路径（留空自动查找）</label>
-              <input class="input" id="setLpacPath" data-i18n-placeholder="set_lpac_placeholder" placeholder="/opt/homebrew/bin/lpac 或 C:\tools\lpac.exe" />
+              <label data-i18n="set_lpac_label">可选：外部 lpac 可执行文件路径（留空使用内置纯 Go eSIM 引擎）</label>
+              <input class="input" id="setLpacPath" data-i18n-placeholder="set_lpac_placeholder" placeholder="留空默认内置引擎；桌面端可填 /opt/homebrew/bin/lpac" />
             </div>
           </div>
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">

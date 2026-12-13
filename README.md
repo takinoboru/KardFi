@@ -36,8 +36,8 @@
   - **自动 WAV 录音**：每次通话均自动保存本地 `data/calls/*.wav`，可在网页内反复回放或下载。
   - **语音识别转文字（STT）+ 自动提取语音验证码**：支持本地离线 `whisper.cpp`（`whisper-cli` + `ggml-base.bin`，Apple Silicon Metal GPU 亚秒级转写）以及任意 OpenAI 兼容语音 API（Groq / 硅基流动 / OpenAI / 自建 Whisper），自动将英文/中文语音播报转为文字并提取数字验证码一键复制。
   - **USSD over IMS（USSI，3GPP TS 24.390）交互菜单**：支持在网页端直接发送 `*123#` 等 USSD 代码并进行多步菜单回复（查询余额、订购套餐、保号等），实测兼容 Smart 菲律宾等华为 ATS / 3GPP USSI 运营商。
-- **Optional eSIM Profile Switch & Download（可选集成 `lpac` 小白卡切卡/写卡）**
-  - 自动检测本机 `lpac`（或 EasyLPAC 内置 `lpac`），在同一界面完成小白卡内多张 eSIM 切换、自动释放/重连 VoWiFi 及 `LPA:1$...` 下载写入。
+- **Built-in Pure-Go eSIM Profile Switch & Download（内置纯 Go eSIM 切卡与写卡，零外部 `lpac` 依赖）**
+  - 内嵌纯 Go GSMA SGP.22 LPA 引擎（基于 `euicc-go`），直接在 Android（OMAPI 机内卡槽与 USB-C OTG 读卡器）以及 macOS / Windows / Linux 桌面读卡器上列出 Profile、一键切卡（自动释放并重连 VoWiFi）及解析 `LPA:1$...` 下载写入，无需安装外部 `lpac` CLI；同时仍保留可选自定义外部 `lpac` 路径支持。
 - **Native AI Agent MCP Server（原生内置 MCP 智能体操作接口）**
   - 单文件直接支持 **Stdio (`kardfi --mcp`)** 与 **Streamable HTTP (`http://127.0.0.1:8765/mcp`)** 双传输协议（兼容 MCP `2025-03-26`），可直接接入 Antigravity、Claude Desktop、Cursor、Gemini CLI 等 AI 智能体。
   - 内置 **21 个工具 + 3 个状态资源**：查状态/读卡器、连接/断开 VoWiFi、一键网络体检、收发短信、**`kardfi_wait_for_otp` 阻塞等待新验证码**、**`kardfi_decode_qr` 识别本地二维码图片（`SMSTO:` / `LPA:` / `tel:`）**、拨打/接听/DTMF/自动转写语音验证码、交互操作 USSD (`*123#`)、切换 eSIM 与 TS.43 E911 检测，且与网页端共享同一读卡器会话零冲突。
@@ -128,7 +128,7 @@ sudo systemctl enable --now pcscd
 - [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键、自动 WAV 录音回放与本地离线/API 语音转文字（STT）
 - [x] **v0.3**: 实现 3GPP TS 24.390 USSD over IMS（USSI），支持在桌面端交互操作 `*123#` 等运营商 USSD 菜单
 - [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）+ 多语言界面完整适配（简体中文 / 繁體中文 / English / 日本語）+ 原生 AI 智能体 MCP 服务端（Stdio & Streamable HTTP）+ 纯 Go 二维码识别 + Mac/iPhone 系统推送同步
-- [x] **v0.5**: **Android 客户端（`KardFi-Android.apk`）**：原生 USB-C OTG CCID 读卡器驱动 + OMAPI 机内卡槽支持 + 后台保活服务 + 安卓系统级验证码一键复制通知
+- [x] **v0.5**: **Android 客户端（`KardFi-Android.apk`）**：原生 USB-C OTG CCID 读卡器驱动 + OMAPI 机内卡槽支持 + 后台保活服务 + 安卓系统级验证码一键复制通知 + 内置纯 Go SGP.22 eSIM 管理引擎（无需外部 `lpac`）
 - [ ] **v0.6**: 桌面端系统托盘图标与原生安装包（macOS `.dmg` / Windows `.msi`）
 
 ---
@@ -140,4 +140,5 @@ sudo systemctl enable --now pcscd
 特别致谢以下开源项目（均保留原始 MIT 许可与署名）：
 - [`NekokoLPA2 / mobilecore`](https://github.com/iebb/NekokoLPA2)（Proletarius VoWiFi Go 核心与运营商配置库）
 - [`swu-go`](https://github.com/1239t/swu-go)（纯 Go IKEv2 / SWu-ePDG 实现）
+- [`euicc-go`](https://github.com/damonto/euicc-go)（纯 Go GSMA SGP.22 eUICC LPA 引擎）
 - [`lpac`](https://github.com/estkme-group/lpac)（开源 eUICC Local Profile Assistant）

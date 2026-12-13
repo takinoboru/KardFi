@@ -34,7 +34,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.5.0"
+const appVersion = "0.5.1"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -165,7 +165,7 @@ func (s *Server) broadcast(eventName string, payload any) {
 func (s *Server) snapshot() map[string]any {
 	readers, _ := pcsc.ListReaders()
 	settings := s.store.GetSettings()
-	lpacBin := lpac.FindBinary(settings.LpacPath)
+	lpacBin := lpac.EngineLabel(settings.LpacPath)
 
 	s.mu.Lock()
 	statusCopy := map[string]any{}
@@ -1089,11 +1089,7 @@ func main() {
 
 	mux.HandleFunc("/api/esim/profiles", func(w http.ResponseWriter, r *http.Request) {
 		settings := srv.store.GetSettings()
-		bin := lpac.FindBinary(settings.LpacPath)
-		if bin == "" {
-			writeJSON(w, 400, map[string]string{"error": "未找到 lpac 可执行文件，请在设置中指定 lpac 路径或安装 lpac / EasyLPAC"})
-			return
-		}
+		bin := lpac.EngineLabel(settings.LpacPath)
 		reader := r.URL.Query().Get("reader")
 		// Release active VoWiFi session cleanly if requested via ?release=1
 		if r.URL.Query().Get("release") == "1" {
@@ -1121,17 +1117,13 @@ func main() {
 			writeJSON(w, 400, map[string]string{"error": "iccid required"})
 			return
 		}
-		bin := lpac.FindBinary(srv.store.GetSettings().LpacPath)
-		if bin == "" {
-			writeJSON(w, 400, map[string]string{"error": "未找到 lpac 可执行文件"})
-			return
-		}
+		bin := lpac.EngineLabel(srv.store.GetSettings().LpacPath)
 		_ = srv.Disconnect()
 		if err := lpac.EnableProfile(bin, body.Reader, body.ICCID); err != nil {
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
 		}
-		srv.addLog("info", "已通过 lpac 切换 eSIM 到 ICCID="+body.ICCID)
+		srv.addLog("info", "已切换 eSIM 到 ICCID="+body.ICCID)
 		if body.Reconnect {
 			go func() {
 				time.Sleep(800 * time.Millisecond)
@@ -1154,11 +1146,7 @@ func main() {
 			writeJSON(w, 400, map[string]string{"error": "invalid json"})
 			return
 		}
-		bin := lpac.FindBinary(srv.store.GetSettings().LpacPath)
-		if bin == "" {
-			writeJSON(w, 400, map[string]string{"error": "未找到 lpac 可执行文件"})
-			return
-		}
+		bin := lpac.EngineLabel(srv.store.GetSettings().LpacPath)
 		_ = srv.Disconnect()
 		if err := lpac.DownloadProfile(bin, body.Reader, body.ActivationCode); err != nil {
 			writeJSON(w, 500, map[string]string{"error": err.Error()})

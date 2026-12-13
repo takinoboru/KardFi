@@ -275,10 +275,7 @@ func (b *mcpBackend) USSDCommand(action, sessionID, text string) (map[string]any
 }
 
 func (b *mcpBackend) ListESIMProfiles(reader string, release bool) ([]lpac.Profile, error) {
-	bin := lpac.FindBinary(b.srv.store.GetSettings().LpacPath)
-	if bin == "" {
-		return nil, fmt.Errorf("lpac binary not found; install lpac or configure lpac_path in Settings")
-	}
+	bin := lpac.EngineLabel(b.srv.store.GetSettings().LpacPath)
 	if release {
 		_ = b.srv.Disconnect()
 	}
@@ -286,15 +283,12 @@ func (b *mcpBackend) ListESIMProfiles(reader string, release bool) ([]lpac.Profi
 }
 
 func (b *mcpBackend) SwitchESIM(reader, iccid string, reconnect bool) error {
-	bin := lpac.FindBinary(b.srv.store.GetSettings().LpacPath)
-	if bin == "" {
-		return fmt.Errorf("lpac binary not found; install lpac or configure lpac_path in Settings")
-	}
+	bin := lpac.EngineLabel(b.srv.store.GetSettings().LpacPath)
 	_ = b.srv.Disconnect()
 	if err := lpac.EnableProfile(bin, reader, iccid); err != nil {
 		return err
 	}
-	b.srv.addLog("info", "已通过 MCP / lpac 切换 eSIM 到 ICCID="+iccid)
+	b.srv.addLog("info", "已通过 MCP 切换 eSIM 到 ICCID="+iccid)
 	if reconnect {
 		go func() {
 			time.Sleep(800 * time.Millisecond)
