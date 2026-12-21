@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -80,8 +81,8 @@ func Run(ctx context.Context, epdgHost, socksProxy string) Result {
 		res.HTTPISP = info.ISP
 	}()
 
-	// 2. Check UDP via STUN (proves OS/TUN UDP path works and shows UDP exit IP)
-	udpIP, udpErr := checkStunUDP()
+	// 2. Check UDP via STUN (uses SOCKS5 UDP Associate when proxy is configured)
+	udpIP, udpErr := checkStunUDP(res.ProxyUsed)
 	if udpErr != nil {
 		res.UDPError = udpErr.Error()
 	} else {
@@ -95,7 +96,7 @@ func Run(ctx context.Context, epdgHost, socksProxy string) Result {
 		if err == nil {
 			res.LocalDNS = ips
 			for _, ip := range ips {
-				if strings.HasPrefix(ip, "198.18.") || strings.HasPrefix(ip, "198.19.") {
+				if isFakeIPString(ip) {
 					res.FakeIPWarning = true
 				}
 			}
@@ -107,14 +108,16 @@ func Run(ctx context.Context, epdgHost, socksProxy string) Result {
 	// 4. Generate actionable Chinese advice
 	if !res.UDPReachable && res.ProxyUsed == "" {
 		res.Advice = append(res.Advice, "当前系统默认网络 UDP 不通：VoWiFi 依赖 UDP 500/4500（IKEv2/IPsec），请开启代理软件的 TUN 模式并确认节点支持 UDP，或在上方填写支持 UDP Associate 的 SOCKS5 代理。")
+	} else if !res.UDPReachable && res.ProxyUsed != "" {
+		res.Advice = append(res.Advice, fmt.Sprintf("经 SOCKS5 代理 (%s) 的 UDP 不通：请确认代理节点已开启 UDP 转发（udp: true）。", res.ProxyUsed))
 	} else if res.UDPReachable && res.HTTPExitIP != "" && res.UDPExitIP != "" && res.HTTPExitIP != res.UDPExitIP {
-		res.Advice = append(res.Advice, fmt.Sprintf("HTTP 出口 (%s) 与 UDP 出口 (%s) 不一致：说明 UDP 可能未走当前代理节点，请检查 TUN 分流或填写单卡 SOCKS5 代理。", res.HTTPExitIP, res.UDPExitIP))
+		res.Advice = append(res.Advice, fmt.Sprintf("HTTP 出口 (%s) 与 UDP 出口 (%s) 不一致：说明 UDP 可能未走当前代理节点，请检查 TUN 分流/节点 UDP 开关或填写支持 UDP 的 SOCKS5 代理。", res.HTTPExitIP, res.UDPExitIP))
 	} else if res.UDPReachable {
 		res.Advice = append(res.Advice, fmt.Sprintf("UDP 隧道通路正常（出口 IP: %s），可以尝试直接连接 VoWiFi。", res.UDPExitIP))
 	}
 
 	if res.FakeIPWarning {
-		res.Advice = append(res.Advice, "检测到系统 DNS 返回了 Fake-IP（198.18.x.x），说明 Clash/Mihomo TUN 正在接管域名流量，通常可正常路由到目标国家节点。")
+		res.Advice = append(res.Advice, "检测到系统 DNS 返回了 Fake-IP（198.18.x.x）；KardFi 连接时会自动通过 DoH 解析真实 ePDG IP，避免 NAT-T 从 UDP 500 切换到 4500 时丢包。")
 	}
 	if res.EPDGHost != "" && len(res.RealDNS) == 0 {
 		res.Advice = append(res.Advice, "未能通过 DoH 解析到该运营商 ePDG 记录，请确认该运营商是否支持 VoWiFi 或手动填写自定义 ePDG 地址。")
@@ -140,19 +143,28 @@ func buildHTTPClient(socksProxy string) *http.Client {
 	return &http.Client{Transport: tr, Timeout: 8 * time.Second}
 }
 
-func checkStunUDP() (string, error) {
+func isFakeIPString(ipStr string) bool {
+	ip := net.ParseIP(strings.TrimSpace(ipStr)).To4()
+	return ip != nil && ip[0] == 198 && (ip[1] == 18 || ip[1] == 19)
+}
+
+func checkStunUDP(socksProxy string) (string, error) {
+	req := make([]byte, 20)
+	binary.BigEndian.PutUint16(req[0:2], 0x0001)
+	binary.BigEndian.PutUint16(req[2:4], 0)
+	binary.BigEndian.PutUint32(req[4:8], 0x2112A442)
+	_, _ = rand.Read(req[8:20])
+
+	if strings.TrimSpace(socksProxy) != "" {
+		return checkStunViaSOCKS5(strings.TrimSpace(socksProxy), "stun.l.google.com", 19302, req)
+	}
+
 	conn, err := net.DialTimeout("udp4", "stun.l.google.com:19302", 4*time.Second)
 	if err != nil {
 		return "", err
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(4 * time.Second))
-
-	req := make([]byte, 20)
-	binary.BigEndian.PutUint16(req[0:2], 0x0001)
-	binary.BigEndian.PutUint16(req[2:4], 0)
-	binary.BigEndian.PutUint32(req[4:8], 0x2112A442)
-	_, _ = rand.Read(req[8:20])
 
 	if _, err := conn.Write(req); err != nil {
 		return "", err
@@ -162,14 +174,144 @@ func checkStunUDP() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if n < 20 {
+	return parseStunXORMappedIP(buf[:n])
+}
+
+func checkStunViaSOCKS5(proxyAddr, targetHost string, targetPort uint16, stunReq []byte) (string, error) {
+	tcp, err := net.DialTimeout("tcp", proxyAddr, 4*time.Second)
+	if err != nil {
+		return "", err
+	}
+	defer tcp.Close()
+	_ = tcp.SetDeadline(time.Now().Add(5 * time.Second))
+
+	// Greeting: NO AUTH
+	if _, err := tcp.Write([]byte{0x05, 0x01, 0x00}); err != nil {
+		return "", err
+	}
+	authResp := make([]byte, 2)
+	if _, err := ioReadFull(tcp, authResp); err != nil || authResp[0] != 0x05 || authResp[1] != 0x00 {
+		return "", fmt.Errorf("SOCKS5 auth failed")
+	}
+
+	// UDP ASSOCIATE
+	if _, err := tcp.Write([]byte{0x05, 0x03, 0x00, 0x01, 0, 0, 0, 0, 0, 0}); err != nil {
+		return "", err
+	}
+	hdr := make([]byte, 4)
+	if _, err := ioReadFull(tcp, hdr); err != nil || hdr[1] != 0x00 {
+		return "", fmt.Errorf("SOCKS5 UDP ASSOCIATE rejected")
+	}
+	var relayIP net.IP
+	switch hdr[3] {
+	case 0x01:
+		b := make([]byte, 4)
+		if _, err := ioReadFull(tcp, b); err != nil {
+			return "", err
+		}
+		relayIP = net.IP(b)
+	case 0x04:
+		b := make([]byte, 16)
+		if _, err := ioReadFull(tcp, b); err != nil {
+			return "", err
+		}
+		relayIP = net.IP(b)
+	case 0x03:
+		l := make([]byte, 1)
+		if _, err := ioReadFull(tcp, l); err != nil {
+			return "", err
+		}
+		b := make([]byte, int(l[0]))
+		if _, err := ioReadFull(tcp, b); err != nil {
+			return "", err
+		}
+		ips, err := net.LookupIP(string(b))
+		if err != nil || len(ips) == 0 {
+			return "", fmt.Errorf("cannot resolve SOCKS5 relay host")
+		}
+		relayIP = ips[0]
+	default:
+		return "", fmt.Errorf("unsupported SOCKS5 ATYP %d", hdr[3])
+	}
+	portBuf := make([]byte, 2)
+	if _, err := ioReadFull(tcp, portBuf); err != nil {
+		return "", err
+	}
+	relayPort := int(binary.BigEndian.Uint16(portBuf))
+	if relayIP.IsUnspecified() {
+		if h, _, err := net.SplitHostPort(proxyAddr); err == nil {
+			if parsed := net.ParseIP(h); parsed != nil {
+				relayIP = parsed
+			}
+		}
+	}
+
+	udp, err := net.ListenUDP("udp4", nil)
+	if err != nil {
+		return "", err
+	}
+	defer udp.Close()
+	_ = udp.SetDeadline(time.Now().Add(4 * time.Second))
+
+	var pkt []byte
+	pkt = append(pkt, 0x00, 0x00, 0x00, 0x03, byte(len(targetHost)))
+	pkt = append(pkt, targetHost...)
+	var tp [2]byte
+	binary.BigEndian.PutUint16(tp[:], targetPort)
+	pkt = append(pkt, tp[:]...)
+	pkt = append(pkt, stunReq...)
+
+	if _, err := udp.WriteToUDP(pkt, &net.UDPAddr{IP: relayIP, Port: relayPort}); err != nil {
+		return "", err
+	}
+	buf := make([]byte, 1024)
+	n, _, err := udp.ReadFromUDP(buf)
+	if err != nil {
+		return "", err
+	}
+	if n < 10 {
+		return "", fmt.Errorf("short SOCKS5 UDP reply")
+	}
+	off := 0
+	switch buf[3] {
+	case 0x01:
+		off = 10
+	case 0x03:
+		off = 7 + int(buf[4])
+	case 0x04:
+		off = 22
+	default:
+		return "", fmt.Errorf("unknown SOCKS5 UDP ATYP %d", buf[3])
+	}
+	if off >= n {
+		return "", fmt.Errorf("truncated SOCKS5 UDP payload")
+	}
+	return parseStunXORMappedIP(buf[off:n])
+}
+
+func ioReadFull(c net.Conn, buf []byte) (int, error) {
+	total := 0
+	for total < len(buf) {
+		n, err := c.Read(buf[total:])
+		if n > 0 {
+			total += n
+		}
+		if err != nil {
+			return total, err
+		}
+	}
+	return total, nil
+}
+
+func parseStunXORMappedIP(buf []byte) (string, error) {
+	if len(buf) < 20 {
 		return "", fmt.Errorf("short STUN reply")
 	}
 	pos := 20
-	for pos+4 <= n {
+	for pos+4 <= len(buf) {
 		attrType := binary.BigEndian.Uint16(buf[pos : pos+2])
 		attrLen := int(binary.BigEndian.Uint16(buf[pos+2 : pos+4]))
-		if pos+4+attrLen > n {
+		if pos+4+attrLen > len(buf) {
 			break
 		}
 		val := buf[pos+4 : pos+4+attrLen]
@@ -185,30 +327,40 @@ func checkStunUDP() (string, error) {
 }
 
 func resolveDoH(ctx context.Context, client *http.Client, host string) []string {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://1.1.1.1/dns-query?name="+host+"&type=A", nil)
-	if err != nil {
-		return nil
+	endpoints := []string{
+		"https://1.1.1.1/dns-query?name=" + url.QueryEscape(host) + "&type=A",
+		"https://dns.google/resolve?name=" + url.QueryEscape(host) + "&type=A",
 	}
-	req.Header.Set("Accept", "application/dns-json")
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil
-	}
-	defer resp.Body.Close()
-	var body struct {
-		Answer []struct {
-			Type int    `json:"type"`
-			Data string `json:"data"`
-		} `json:"Answer"`
-	}
-	if json.NewDecoder(resp.Body).Decode(&body) != nil {
-		return nil
-	}
-	var ips []string
-	for _, a := range body.Answer {
-		if a.Type == 1 && a.Data != "" {
-			ips = append(ips, a.Data)
+	for _, ep := range endpoints {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, ep, nil)
+		if err != nil {
+			continue
+		}
+		req.Header.Set("Accept", "application/dns-json")
+		resp, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		var body struct {
+			Answer []struct {
+				Type int    `json:"type"`
+				Data string `json:"data"`
+			} `json:"Answer"`
+		}
+		err = json.NewDecoder(resp.Body).Decode(&body)
+		_ = resp.Body.Close()
+		if err != nil {
+			continue
+		}
+		var ips []string
+		for _, a := range body.Answer {
+			if a.Type == 1 && a.Data != "" && !isFakeIPString(a.Data) {
+				ips = append(ips, a.Data)
+			}
+		}
+		if len(ips) > 0 {
+			return ips
 		}
 	}
-	return ips
+	return nil
 }

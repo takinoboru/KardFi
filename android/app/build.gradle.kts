@@ -20,8 +20,8 @@ android {
         applicationId = "com.kardfi.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 51
-        versionName = "0.5.1"
+        versionCode = 52
+        versionName = "0.5.2"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

@@ -288,7 +288,12 @@ func EnableProfileNative(readerName, iccid string) error {
 	}
 	defer client.Close()
 
-	return client.EnableProfile(parsed, true)
+	// Try refresh=false first (matching lpac CLI default on PC/SC readers without a modem);
+	// fall back to refresh=true if the card rejects refresh=false.
+	if err := client.EnableProfile(parsed, false); err != nil {
+		return client.EnableProfile(parsed, true)
+	}
+	return nil
 }
 
 // DownloadProfileNative downloads and installs an eSIM profile from an LPA:1$... activation code.

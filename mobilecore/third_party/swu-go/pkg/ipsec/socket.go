@@ -3,9 +3,12 @@ package ipsec
 import (
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
+	"net/url"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -87,11 +90,70 @@ func NewSocketManager(local, remote string, dnsServer string) (*SocketManager, e
 	}, nil
 }
 
+func isFakeIP(ip net.IP) bool {
+	v4 := ip.To4()
+	return v4 != nil && v4[0] == 198 && (v4[1] == 18 || v4[1] == 19)
+}
+
+func resolveHostViaDoH(host string) []net.IP {
+	client := &http.Client{Timeout: 3 * time.Second}
+	endpoints := []string{
+		"https://1.1.1.1/dns-query?name=" + url.QueryEscape(host) + "&type=A",
+		"https://dns.google/resolve?name=" + url.QueryEscape(host) + "&type=A",
+	}
+	for _, ep := range endpoints {
+		req, err := http.NewRequest(http.MethodGet, ep, nil)
+		if err != nil {
+			continue
+		}
+		req.Header.Set("Accept", "application/dns-json")
+		resp, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		var body struct {
+			Answer []struct {
+				Type int    `json:"type"`
+				Data string `json:"data"`
+			} `json:"Answer"`
+		}
+		err = json.NewDecoder(resp.Body).Decode(&body)
+		_ = resp.Body.Close()
+		if err != nil {
+			continue
+		}
+		var ips []net.IP
+		for _, a := range body.Answer {
+			if a.Type != 1 {
+				continue
+			}
+			if ip := net.ParseIP(a.Data).To4(); ip != nil && !isFakeIP(ip) {
+				ips = append(ips, ip)
+			}
+		}
+		if len(ips) > 0 {
+			return ips
+		}
+	}
+	return nil
+}
+
 func resolveUDPAddrAll(addr string, dnsServer string) (*net.UDPAddr, []net.IP, error) {
 	if dnsServer == "" {
 		r, err := net.ResolveUDPAddr("udp", addr)
 		if err != nil {
 			return nil, nil, err
+		}
+		if r.IP != nil && isFakeIP(r.IP) {
+			if host, _, splitErr := net.SplitHostPort(addr); splitErr == nil && net.ParseIP(host) == nil {
+				if realIPs := resolveHostViaDoH(host); len(realIPs) > 0 {
+					logger.Info("检测到 Fake-IP，已通过 DoH 解析真实 ePDG IP",
+						logger.String("fake_ip", r.IP.String()),
+						logger.String("host", host),
+						logger.String("real_ip", realIPs[0].String()))
+					return &net.UDPAddr{IP: realIPs[0], Port: r.Port}, realIPs, nil
+				}
+			}
 		}
 		if r.IP != nil {
 			return r, []net.IP{r.IP}, nil

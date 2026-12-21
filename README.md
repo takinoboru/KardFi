@@ -128,7 +128,7 @@ sudo systemctl enable --now pcscd
 - [x] **v0.2**: 接通 `mobilecore` 语音 PCM/RTP 接口，支持浏览器接听/拨打 VoWiFi 电话、DTMF 按键、自动 WAV 录音回放与本地离线/API 语音转文字（STT）
 - [x] **v0.3**: 实现 3GPP TS 24.390 USSD over IMS（USSI），支持在桌面端交互操作 `*123#` 等运营商 USSD 菜单
 - [x] **v0.4**: 内置 GSMA TS.43 Entitlement / E911 WebSheet 激活流程（支持美卡 T-Mobile / AT&T 等需要 E911 开通的运营商）+ 多语言界面完整适配（简体中文 / 繁體中文 / English / 日本語）+ 原生 AI 智能体 MCP 服务端（Stdio & Streamable HTTP）+ 纯 Go 二维码识别 + Mac/iPhone 系统推送同步
-- [x] **v0.5**: **Android 客户端（`KardFi-Android.apk`）**：原生 USB-C OTG CCID 读卡器驱动 + OMAPI 机内卡槽支持 + 后台保活服务 + 安卓系统级验证码一键复制通知 + 内置纯 Go SGP.22 eSIM 管理引擎（无需外部 `lpac`）
+- [x] **v0.5**: **Android 客户端（`KardFi-Android.apk`）**：原生 USB-C OTG CCID 读卡器驱动 + OMAPI 机内卡槽支持 + 后台保活服务 + 安卓系统级验证码一键复制通知 + 内置纯 Go SGP.22 eSIM 管理引擎（无需外部 `lpac`；`v0.5.2` 修复 PC/SC 切卡 `refresh=false` 兼容性、Clash/Mihomo Fake-IP TUN 自动 DoH 解析真实 ePDG IP、SOCKS5 代理 ePDG IP 锁定以及网络体检 SOCKS5 STUN UDP 探测）
 - [ ] **v0.6**: 桌面端系统托盘图标与原生安装包（macOS `.dmg` / Windows `.msi`）
 
 ---
