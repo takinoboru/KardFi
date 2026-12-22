@@ -500,7 +500,8 @@ func (e *Engine) connectCycle(run *runningSession, config engineConfig, effectiv
 	if granted, ok := service.Status()["expires_seconds"].(int); ok && granted > 0 {
 		expires = granted
 	}
-	renew := time.NewTimer(registrationRenewalDelay(expires))
+	imsTransport := readerIMSTransport(effective)
+	renew := time.NewTimer(effectiveRegistrationRenewalDelay(expires, imsTransport))
 	defer renew.Stop()
 	type renewalResult struct {
 		expires  int
@@ -579,7 +580,7 @@ func (e *Engine) connectCycle(run *runningSession, config engineConfig, effectiv
 				if result.expires > 0 {
 					lastRegister = time.Now()
 					registeredUntil = registrationFreshUntil(lastRegister, result.expires)
-					renew.Reset(registrationRenewalDelay(result.expires))
+					renew.Reset(effectiveRegistrationRenewalDelay(result.expires, imsTransport))
 					renewPending = false
 				}
 				checking := e.finishConnectionCheck(run, service, result.revision)
@@ -874,6 +875,21 @@ func registrationRenewalDelay(expires int) time.Duration {
 	// minimum could outlive a 10-second registration).
 	safety := min(max(expires/4, 1), 300)
 	return time.Duration(max(expires-safety, 1)) * time.Second
+}
+
+// effectiveRegistrationRenewalDelay caps long REGISTER lifetimes so idle IMS
+// bindings stay fresh across NAT timeouts without needing destructive OPTIONS
+// probes (10m for TCP, 5m for UDP).
+func effectiveRegistrationRenewalDelay(expires int, transport string) time.Duration {
+	delay := registrationRenewalDelay(expires)
+	capDelay := 10 * time.Minute
+	if strings.EqualFold(strings.TrimSpace(transport), "udp") {
+		capDelay = 5 * time.Minute
+	}
+	if delay > capDelay {
+		return capDelay
+	}
+	return delay
 }
 
 func registrationRecoveryMustWait(call imscore.CallState) bool {

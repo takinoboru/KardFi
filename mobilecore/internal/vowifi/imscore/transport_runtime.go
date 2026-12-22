@@ -542,6 +542,7 @@ func (rt *transportRuntime) runOptionsPing(ctx context.Context) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	cseq := nextRegisterTransportAttemptCSeq(0)
+	everAcknowledged := false
 	for {
 		var requested *optionsCheckRequest
 		select {
@@ -585,17 +586,26 @@ func (rt *transportRuntime) runOptionsPing(ctx context.Context) {
 				// periodic miss tear down a call it is preserving.
 				return
 			}
+			everAcknowledged = true
 			cseq++
 			ticker.Reset(interval)
 			continue
 		}
 		if err != nil {
+			if !everAcknowledged && status >= 400 && status < 600 {
+				rt.markHealthy(ctx)
+				logger.Info("IMS OPTIONS heartbeat unsupported by carrier; disabling periodic OPTIONS probes",
+					logger.String("trace_id", strings.TrimSpace(rt.cfg.TraceID)),
+					logger.Int("status", status))
+				return
+			}
 			logger.Warn("IMS OPTIONS heartbeat failed",
 				logger.String("trace_id", strings.TrimSpace(rt.cfg.TraceID)),
 				logger.String("error", err.Error()))
 			rt.fail(err)
 			return
 		}
+		everAcknowledged = true
 		logger.Info("IMS OPTIONS heartbeat acknowledged",
 			logger.String("trace_id", strings.TrimSpace(rt.cfg.TraceID)),
 			logger.Int("status", status))

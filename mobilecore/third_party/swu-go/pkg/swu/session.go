@@ -747,8 +747,9 @@ func (s *Session) startNATKeepalive(interval time.Duration) {
 				}
 			}
 
-			if keepaliveDPDMargin > 0 && diff > interval+keepaliveDPDMargin {
+			if !s.cfg.DisableDPD && keepaliveDPDMargin > 0 && diff > interval+keepaliveDPDMargin {
 				// strongSwan: 超出 keepalive + dpd_margin → 改发 DPD（而非 keepalive）
+				s.lastOutboundTime = time.Now()
 				s.Logger.Debug("NAT keepalive 超时过久，改发 DPD",
 					logger.Duration("diff", diff))
 				go func() {

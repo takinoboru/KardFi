@@ -167,6 +167,15 @@ func TestMobilePoliciesAndValidation(t *testing.T) {
 	if got := registrationRenewalDelay(int(^uint(0) >> 1)); got <= 0 || got > 24*time.Hour {
 		t.Fatalf("oversized registration expiry overflowed timer: %s", got)
 	}
+	if got := effectiveRegistrationRenewalDelay(3600, "tcp"); got != 10*time.Minute {
+		t.Fatalf("tcp capped renewal = %s, want 10m", got)
+	}
+	if got := effectiveRegistrationRenewalDelay(3600, "udp"); got != 5*time.Minute {
+		t.Fatalf("udp capped renewal = %s, want 5m", got)
+	}
+	if got := effectiveRegistrationRenewalDelay(300, "tcp"); got != 225*time.Second {
+		t.Fatalf("short tcp renewal = %s, want 225s", got)
+	}
 	if _, _, err := selectIMSPath(swu.SessionSnapshot{}, "ipv6", ""); err == nil {
 		t.Fatal("accepted absent tunnel identity")
 	}

@@ -146,11 +146,12 @@ func resolveReaderVoWiFiEffectiveConfig(
 		IMSIdentitySource:         "derived",
 		IMSLocalPort:              5060,
 		IMSTCPKeepaliveSeconds:    30,
-		// A SIP response validates the complete IKE/ESP/IPsec/IMS path rather
-		// than merely proving that a local timer is still running. Together
-		// with the 12-second acknowledgement deadline this detects a stale
-		// session within 42 seconds in the worst phase alignment.
-		IMSOptionsPingIntervalSeconds: 30,
+		// Keepalive relies on NAT-T (20s), TCP keepalive (30s), and periodic
+		// SIP REGISTER refreshes rather than aggressive SIP OPTIONS probes,
+		// because many carriers (e.g., Telekom DE, MVNO IMS) ignore or reject
+		// OPTIONS and would otherwise cycle disconnects every minute.
+		// Carriers that require OPTIONS can opt in via override.
+		IMSOptionsPingIntervalSeconds: 0,
 		IMSRegisterTemplate:           policy.TemplateForProfile(profile),
 	}
 	if transport := strings.TrimSpace(profile.IMSTransport); transport != "" {

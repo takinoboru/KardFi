@@ -34,7 +34,7 @@ import (
 //go:embed web/*
 var webFS embed.FS
 
-const appVersion = "0.5.2"
+const appVersion = "0.5.3"
 
 type LogEntry struct {
 	Time    string `json:"time"`
@@ -57,8 +57,14 @@ type Server struct {
 	activeICCID string
 	activeCard  map[string]any
 	status      map[string]any
-	lastError   string
+	lastError       string
 	connecting      bool
+	userStopped     bool
+	lastReader      string
+	lastProxy       string
+	lastEPDG        string
+	reconnectAttempts int
+	reconnectTimer    *time.Timer
 	logs            []LogEntry
 	lastEntitlement *ts43.CheckResult
 
@@ -248,6 +254,11 @@ func (h *engineHost) OnEvent(eventJSON string) {
 	} else if reg, _ := m["registered"].(bool); reg {
 		h.server.lastError = ""
 		h.server.connecting = false
+		h.server.reconnectAttempts = 0
+		if h.server.reconnectTimer != nil {
+			h.server.reconnectTimer.Stop()
+			h.server.reconnectTimer = nil
+		}
 	}
 	newPhase, _ := m["phase"].(string)
 	newReg, _ := m["registered"].(bool)
@@ -255,11 +266,43 @@ func (h *engineHost) OnEvent(eventJSON string) {
 	if isTerminal || newPhase == "failed" || newPhase == "stopped" || newPhase == "ready" {
 		h.server.connecting = false
 	}
+	errStr, _ := m["error"].(string)
+	shouldScheduleReconnect := isTerminal && newPhase == "failed" && !h.server.userStopped && isAutoReconnectableError(errStr)
+	var reconnectDelay time.Duration
+	var reconnectAttempt int
+	if shouldScheduleReconnect {
+		if h.server.reconnectTimer != nil {
+			h.server.reconnectTimer.Stop()
+		}
+		h.server.reconnectAttempts++
+		reconnectAttempt = h.server.reconnectAttempts
+		reconnectDelay = reconnectBackoff(reconnectAttempt)
+		expectedGen := h.gen
+		h.server.reconnectTimer = time.AfterFunc(reconnectDelay, func() {
+			h.server.mu.Lock()
+			if h.server.userStopped || h.server.generation != expectedGen || h.server.connecting {
+				h.server.mu.Unlock()
+				return
+			}
+			if reg, _ := h.server.status["registered"].(bool); reg {
+				h.server.mu.Unlock()
+				return
+			}
+			reader, proxy, epdg := h.server.lastReader, h.server.lastProxy, h.server.lastEPDG
+			h.server.reconnectTimer = nil
+			h.server.mu.Unlock()
+			_ = h.server.Connect(reader, proxy, epdg)
+		})
+	}
 	msisdn, _ := m["msisdn"].(string)
 	carrier, _ := m["carrier"].(string)
 	epdg, _ := m["epdg"].(string)
 	iccid := h.server.activeICCID
 	h.server.mu.Unlock()
+
+	if shouldScheduleReconnect {
+		h.server.addLog("info", fmt.Sprintf("检测到连接中断，将在 %s 后自动重连（第 %d 次后台保活重连）...", reconnectDelay, reconnectAttempt))
+	}
 
 	if iccid != "" && (msisdn != "" || carrier != "" || epdg != "") {
 		h.server.store.UpsertCard(store.CardProfile{
@@ -328,6 +371,14 @@ func (s *Server) Connect(readerName, proxyOverride, epdgOverride string) error {
 	_ = s.Disconnect()
 
 	s.mu.Lock()
+	s.userStopped = false
+	s.lastReader = strings.TrimSpace(readerName)
+	s.lastProxy = strings.TrimSpace(proxyOverride)
+	s.lastEPDG = strings.TrimSpace(epdgOverride)
+	if s.reconnectTimer != nil {
+		s.reconnectTimer.Stop()
+		s.reconnectTimer = nil
+	}
 	s.connecting = true
 	s.lastError = ""
 	s.generation++
@@ -453,6 +504,11 @@ func (s *Server) Disconnect() error {
 	s.calls.StopWorkers()
 
 	s.mu.Lock()
+	s.userStopped = true
+	if s.reconnectTimer != nil {
+		s.reconnectTimer.Stop()
+		s.reconnectTimer = nil
+	}
 	eng := s.engine
 	mgr := s.pcscMgr
 	s.engine = nil
